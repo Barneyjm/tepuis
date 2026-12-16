@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tepui inventory</title>
+<meta name="claude:search" content="A measured inventory of the tepuis, the flat-topped sandstone mountains of Venezuela, Guyana and northern Brazil, found automatically in the free Copernicus elevation data. A shaded relief map with every detected plateau outlined, size and height charts, a check against named tepuis, and a sortable table of all plateaus; a survey map or gazetteer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#12262f);--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#4d5f68,#9fb3ba);--line:light-dark(#d9dccf,#24404b);--brown:light-dark(#a8551b,#e08a4c);--mag:light-dark(#d6127e,#ff5ca8);--blue:light-dark(#2673d9,#6ea8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding-inline:16px;padding-block:20px 48px;display:grid;gap:28px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;font-weight:800;margin:0;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 8px;text-wrap:balance}
+p{margin:0;max-width:70ch}
+p+p{margin-top:8px}
+.lede{color:var(--mute);margin-top:10px}
+.mapwrap{position:relative;border:1px solid var(--line);background:var(--panel)}
+.mapwrap img{display:block;width:100%;height:auto}
+.lbl{position:absolute;transform:translate(-50%,-115%);font-size:12px;font-weight:700;color:#13242e;background:#fbfbf2e0;padding:0 5px;white-space:nowrap;pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 12px;font-size:14px;border-top:1px solid var(--line)}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend i{width:14px;height:14px;display:inline-block}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+.fig b{display:block;font-size:36px;line-height:1.1;font-weight:800;color:var(--brown)}
+.fig span{color:var(--mute);font-size:15px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) 9.5em;gap:8px;align-items:center;font-size:14px}
+.bar div{height:16px;background:var(--brown)}
+.bar em{font-style:normal;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.hist{display:flex;align-items:flex-end;gap:2px;height:160px;margin-top:12px;border-bottom:1px solid var(--line)}
+.hist div{flex:1;background:var(--brown);position:relative}
+.hist div.hi{background:var(--mag)}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:700;cursor:pointer;user-select:none}
+th[aria-sort]::after{content:' ↓';color:var(--mute)}
+td .g{display:inline-block;width:10px;height:10px;margin-right:6px}
+.ctl td:nth-child(2),.ctl th:nth-child(2){text-align:left}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+button,select{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,th:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.note{border-left:4px solid var(--mag);padding:10px 14px;background:var(--panel)}
+small{color:var(--mute);font-size:13px}
+a{color:var(--mag)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>About 60 clear tepuis hold 5,200 km² of summit, and six of them hold three-quarters of it</h1>
+<p class="lede">A measured inventory of the table mountains of Venezuela, Guyana and northern Brazil, found automatically in the free Copernicus 30 m elevation model between 0–7° N and 58–68° W. Every plateau here was detected the same way: a flat top, ringed by cliff, standing at least 250 m above the ground at its foot.</p>
+</header>
+
+<section>
+<div class="mapwrap" id="map"><img src="map.jpg" alt="Shaded relief map of the Guiana Highlands with detected plateaus outlined in pink (clear) and blue (possible)" width="2000" height="1400"></div>
+<div class="legend"><span><i style="background:#d6127e"></i>Clear tepui: at least 25% of the rim is cliff and the top stands 400 m or more above its foot</span><span><i style="background:#2673d9"></i>Possible: 15–25% cliff or a smaller drop</span><span>Map covers 0–7° N, 58–68° W</span></div>
+</section>
+
+<section class="figs" id="figs"></section>
+
+<section class="two">
+<div>
+<h2>Six giant plateaus hold most of the summit area</h2>
+<p>Clear tepuis by summit area. Most are small, but the handful over 500 km² (Duida, Chimantá, Auyán-tepui, Guaiquinima and two less famous ones) hold about three-quarters of all summit ground.</p>
+<div class="bars" id="sizes"></div>
+</div>
+<div>
+<h2>Cliff tops fall at many levels, with peaks around 1,200 m and 1,800–1,900 m</h2>
+<p>The height at which each plateau's rim is most cliff-bound, for every clear plateau and summit inside a massif. Geologists describe stepped erosion levels across the region; these peaks may be them, but the data can be hundreds of metres wrong on some plateaus, so treat this as a lead, not a finding.</p>
+<div class="hist" id="hist" role="img" aria-label="Histogram of rim heights"></div>
+<div class="axis"><span>500 m</span><span>1,000</span><span>1,500</span><span>2,000</span><span>2,500</span><span>3,000 m</span></div>
+</div>
+</section>
+
+<section>
+<h2>The method finds 11 of 13 named tepuis, and gets Auyán-tepui’s area within 12%</h2>
+<p>Each named tepui checked against the plateau found at its location. Areas are for the plateau at its cliff-top level; heights are the highest 30 m cell on it. Published heights are mostly old figures; only Roraima's has been checked by a survey-grade GPS, in 2026.</p>
+<div class="scroll"><table class="ctl" id="ctl"></table></div>
+<p style="margin-top:10px"><small>Kukenán is found as a summit inside the Roraima–Kukenán massif. Autana is a single tower with less than 1 km² of top, below the size limit. Ilú-tepui (Tramen) is missed; its rim in the data is not cliff-bound enough.</small></p>
+</section>
+
+<section class="note">
+<h2>Heights in this data can be hundreds of metres wrong</h2>
+<p>Roraima's summit was surveyed in June 2026 at 2,805.8 m (Eric Gilbertson, survey-grade GNSS). The elevation model reads 2,265 m there, 540 m low, while its own error layer claims under 2 m. Elsewhere it agrees well: Marahuaka within 11 m and Chimantá within 25 m of their published heights. Neblina reads 230 m low and Ptari 290 m low, though their published heights are older and less certain.</p>
+<p>So the outlines and areas are dependable, but absolute heights, including the rim-height chart above, are not. That is why detection relies on shape, not height.</p>
+</section>
+
+<section>
+<h2>All plateaus</h2>
+<p>Every detected plateau. "Inside" gives the number of the massif a summit belongs to. Click a column to sort.</p>
+<div class="tools">
+<label>Show <select id="flt"><option value="massif">Massifs only (not inside another)</option><option value="clear">Clear only, all levels</option><option value="all">Everything</option></select></label>
+<button id="copy" type="button">Copy as CSV</button><span id="copied" aria-live="polite"></span>
+</div>
+<div class="scroll"><table id="tbl"></table></div>
+</section>
+
+<section class="two">
+<div>
+<h2>How it works</h2>
+<p>The 30 m model is averaged to 90 m, then to 180 m. At every 50 m level from 500 to 3,000 m, each area above the level is measured: its size, how much of a narrow ring just outside it is steeper than 35° (cliff, judged on the 90 m grid), how far the ground drops beyond that ring, and how much of the top is gentler than 12°.</p>
+<p>Each area is followed upward through the levels; when it splits, the biggest piece carries on and the smaller ones start their own record. For each record, the level whose rim is most cliff-bound, among levels that still hold at least half its area, is taken as the cliff top. Smaller records that split off from a kept one are listed as summits inside that massif.</p>
+</div>
+<div>
+<h2>Limits</h2>
+<p>Coverage stops at 58° W and 0° N, so Tafelberg in Suriname and Chiribiquete in Colombia are not included. Plateaus under 1 km² (Autana and many towers) are left out. "Possible" plateaus include some low mesas that a geologist would not call tepuis. The thresholds were tuned on the named tepuis above, so the count depends on them; a stricter or looser cliff rule moves dozens of small plateaus in or out.</p>
+<p><small>Data: Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. Roraima survey: countryhighpoints.com, 2026.</small></p>
+</div>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const names=[['Roraima',5.17,-60.76],['Auyán-tepui',5.87,-62.53],['Chimantá',5.29,-62.13],['Duida',3.47,-65.65],['Marahuaka',3.66,-65.41],['Neblina',0.88,-65.98],['Jaua–Sarisariñama',4.69,-64.40],['Guaiquinima',5.85,-63.66],['Ptari',5.78,-61.78],['Sipapo',5.54,-66.39]];
+$('map').insertAdjacentHTML('beforeend',names.map(n=>`<div class="lbl" style="left:${(n[2]+68)*10}%;top:${(7-n[1])/7*100}%">${esc(n[0])}</div>`).join(''));
+
+function parse(t){const [h,...rs]=t.trim().split('\n');const k=h.split(',');return rs.map(r=>{const v=r.split(',');const o={};k.forEach((kk,i)=>{const x=v[i];o[kk]=x!==''&&!isNaN(x)?+x:x});return o})}
+Promise.all([fetch('plateaus.csv').then(r=>r.text()),fetch('controls.json').then(r=>r.json())]).then(([csv,ctl])=>{
+  const all=parse(csv);
+  const top=all.filter(r=>r.within===0), clear=top.filter(r=>r.grade==='clear'), poss=top.filter(r=>r.grade==='possible');
+  const sum=a=>a.reduce((s,r)=>s+r.area_km2,0);
+  const allClear=all.filter(r=>r.grade==='clear');
+  const big=clear.filter(r=>r.area_km2>=500);
+  $('figs').innerHTML=[[clear.length,'clear tepuis, '+fmt(sum(clear))+' km² of summit'],[allClear.length,'clear plateaus counting summits inside massifs (the literature often says 115 tepuis)'],[poss.length,'possible plateaus, another '+fmt(sum(poss))+' km²'],[Math.round(sum(big)/sum(clear)*100)+'%','of clear summit area is on the '+big.length+' plateaus over 500 km²']].map(f=>`<div class="fig"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('');
+
+  const cls=[[1,5],[5,25],[25,100],[100,500],[500,1e9]];
+  const cs=cls.map(([a,b])=>{const s=clear.filter(r=>r.area_km2>=a&&r.area_km2<b);return {lab:b>1e8?'500+ km²':a+'–'+b+' km²',n:s.length,area:sum(s)}});
+  const mx=Math.max(...cs.map(c=>c.area));
+  $('sizes').innerHTML=cs.map(c=>`<div class="bar"><span>${c.lab}</span><div style="width:${Math.max(1,c.area/mx*100)}%" title="${fmt(c.area)} km²"></div><em>${c.n} (${fmt(c.area)} km²)</em></div>`).join('');
+
+  const bins=[];for(let b=500;b<3000;b+=100)bins.push(allClear.filter(r=>r.rim_level_m>=b&&r.rim_level_m<b+100).length);
+  const hm=Math.max(...bins);
+  $('hist').innerHTML=bins.map((n,i)=>{const b=500+i*100;return `<div class="${b===1200||b===1800||b===1900?'hi':''}" style="height:${n/hm*100}%" title="${b}–${b+100} m: ${n}"></div>`}).join('');
+
+  const cell=v=>v==null?'–':fmt(v);
+  $('ctl').innerHTML='<thead><tr><th>Tepui</th><th>Found as</th><th>Area here</th><th>Published area</th><th>Top here</th><th>Published height</th><th>Summits inside</th></tr></thead><tbody>'+
+   ctl.map(c=>`<tr><td>${esc(c.name)}</td><td>${c.found==='no'?'not found':'plateau '+esc(c.found)}</td><td>${c.area==null?'–':fmt(c.area)+' km²'}</td><td>${c.pub_area==null?'–':fmt(c.pub_area)+' km²'}</td><td>${c.top==null?'–':fmt(c.top)+' m'}</td><td>${fmt(c.pub_h)} m</td><td>${cell(c.inside)}</td></tr>`).join('')+'</tbody>';
+
+  const cols=[['n','No.'],['grade','Grade'],['within','Inside'],['lat','Lat'],['lon','Lon'],['area_km2','Area km²'],['rim_level_m','Rim level m'],['top_m','Top m'],['drop_m','Drop m'],['rim_cliff','Rim cliff'],['flat_top','Flat top']];
+  let key='area_km2',dir=-1;
+  function rows(){const f=$('flt').value;return all.filter(r=>f==='all'||(f==='clear'?r.grade==='clear':r.within===0))}
+  function draw(){
+    const rs=rows().slice().sort((a,b)=>(a[key]>b[key]?1:a[key]<b[key]?-1:0)*dir);
+    $('tbl').innerHTML='<thead><tr>'+cols.map(c=>`<th tabindex="0" data-k="${c[0]}"${c[0]===key?' aria-sort="'+(dir<0?'descending':'ascending')+'"':''}>${c[1]}</th>`).join('')+'</tr></thead><tbody>'+
+      rs.map(r=>'<tr>'+cols.map(c=>{const v=r[c[0]];if(c[0]==='grade')return `<td><span class="g" style="background:${v==='clear'?'#d6127e':'#2673d9'}"></span>${esc(v)}</td>`;if(c[0]==='within')return `<td>${v?esc(v):''}</td>`;return `<td>${typeof v==='number'&&c[0]!=='lat'&&c[0]!=='lon'&&c[0]!=='rim_cliff'&&c[0]!=='flat_top'?fmt(v):esc(v)}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+  }
+  $('tbl').addEventListener('click',e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;dir=k===key?-dir:-1;key=k;draw()});
+  $('tbl').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k){e.target.click()}});
+  $('flt').addEventListener('change',draw);
+  $('copy').addEventListener('click',()=>{navigator.clipboard.writeText(csv).then(()=>$('copied').textContent='Copied '+all.length+' rows',()=>$('copied').textContent='Copy was blocked by the browser')});
+  draw();
+}).catch(e=>{console.error(e);$('figs').textContent='Could not load the inventory data.'});
+}
+</script>
+</body>
+</html>

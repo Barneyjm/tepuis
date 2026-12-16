@@ -1,0 +1,12 @@
+"""Copy the inventory, control check and map into site/ for the report page."""
+import json, shutil
+import pandas as pd
+import controls, mosaic as m
+pd.read_csv(m.D / "plateaus.csv").to_csv("site/plateaus.csv", index=False)
+shutil.copy(m.D / "map.jpg", "site/map.jpg")
+rows = []
+for r in controls.run().itertuples():
+    num = lambda v, f=float: None if pd.isna(v) else f(v)
+    rows.append(dict(name=r.name, found=r.found, area=num(r.area_km2), pub_area=num(r.pub_area),
+                     top=num(r.top_m, int), pub_h=int(r.pub_height), inside=num(r.summits_inside, int)))
+json.dump(rows, open("site/controls.json", "w"), ensure_ascii=False)

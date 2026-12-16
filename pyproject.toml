@@ -1,0 +1,12 @@
+[project]
+name = "tepuis"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "imagecodecs>=2026.11.11",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pillow>=13.0.0",
+    "scipy>=1.18.1",
+    "tifffile>=2026.12.12",
+]
