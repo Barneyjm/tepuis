@@ -2,7 +2,11 @@
 import json, shutil
 import pandas as pd
 import controls, mosaic as m
-pd.read_csv(m.D / "plateaus.csv").to_csv("site/plateaus.csv", index=False)
+p = pd.read_csv(m.D / "plateaus.csv")
+for c in ("name", "other_names"):                  # the page splits the CSV on commas
+    p[c] = p[c].fillna("").str.replace(",", " ", regex=False)
+p.to_csv("site/plateaus.csv", index=False)
+shutil.copy(m.D / "compare.json", "site/compare.json")
 shutil.copy(m.D / "map.jpg", "site/map.jpg")
 rows = []
 for r in controls.run().itertuples():

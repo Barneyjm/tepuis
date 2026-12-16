@@ -32,3 +32,17 @@ outline) to plateaus.csv. Run order: fetch.py, mosaic.py, geology.py, detect.py,
 map.py, build_site.py. Result (2026-12-15): 42 of 50 clear plateaus in Venezuela are mostly on
 Roraima rock (99% of clear area); 100 of 148 possible ones are too (96% of their area).
 Brazil and Guyana have no rock check yet.
+
+## Names and walls (names.py, walls.py, compare.py)
+
+`names.py` matches GeoNames (VE, GY, BR, CO, SR dumps; terrain codes MESA, MT, MTS, PK, UPLD,
+RDGE, HLL...) and OpenStreetMap (named natural=peak/plateau/ridge/cliff and *tepui* names) to
+plateaus: on the outline, or within 3 km; each name goes to the smallest plateau. All 11 found
+controls get a name. "No name found" means neither source has one, not that none exists
+(Brazil: 19 of 23 plateaus have none). `walls.py` streams the 30 m DEM and FLM tiles (memory
+only) and measures walls along up to 240 outward rays per rim: wall = tallest run of steps
+steeper than 45 deg (one gentler step allowed), counted from 100 m. 88% of plateaus have most
+wall samples in filled radar gaps, so walls read low. `compare.py` compares the two groups
+within size classes and lists no-name plateaus whose walls reach the named median for their
+size. Run order after detect.py: names.py, walls.py, compare.py, summarize.py, map.py,
+build_site.py.

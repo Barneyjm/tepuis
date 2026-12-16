@@ -36,7 +36,7 @@ p+p{margin-top:8px}
 .hist div{flex:1;background:var(--brown);position:relative}
 .hist div.hi{background:var(--mag)}
 .axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
-.scroll{overflow-x:auto}
+.scroll{overflow-x:auto}.scatter{position:relative;height:340px;margin:14px 0 28px 40px;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}.scatter .d{position:absolute;width:9px;height:9px;border-radius:50%;transform:translate(-50%,50%);opacity:.75;box-shadow:0 0 0 2px var(--bg)}.scatter .ax{position:absolute;font-size:12px;color:var(--mute)}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
@@ -69,7 +69,7 @@ a{color:var(--mag)}
 <section class="two">
 <div>
 <h2>Most tepuis are small; the few over 500 km² hold most of the ground</h2>
-<p>Clear tepuis by summit area. Five plateaus over 500 km² (Duida, Chimantá, Auyán-tepui, Guaiquinima and an unnamed one at 3.7° N, 62.9° W) hold 77% of the clear summit area. The count of tepuis depends on where the cliff and drop limits are set: across stricter and looser rules it ranges from 23 to 145, but the plateaus over 500 km² always hold 69–83% of the area.</p>
+<p>Clear tepuis by summit area. Five plateaus over 500 km² (Duida, Chimantá, Auyán-tepui, Guaiquinima and Kuamokán at 3.7° N, 62.9° W) hold 77% of the clear summit area. The count of tepuis depends on where the cliff and drop limits are set: across stricter and looser rules it ranges from 23 to 145, but the plateaus over 500 km² always hold 69–83% of the area.</p>
 <div class="bars" id="sizes"></div>
 </div>
 <div>
@@ -91,6 +91,20 @@ a{color:var(--mag)}
 <h2>Almost every plateau found in Venezuela is on Roraima sandstone</h2>
 <p>The detector only looks at shape. To check whether it finds real tepuis, each plateau in Venezuela was laid over the USGS geologic map of Venezuela (Hackley and others, 2006, 1:750,000), which maps the Roraima Group, the ancient sandstone that tepuis are made of. Of 50 clear plateaus in Venezuela, 42 are mostly on Roraima rock, holding 99% of the clear summit area; the 8 that are not are all small, 27 km² or less. Even among the "possible" plateaus, 100 of 148 are on Roraima rock and hold 96% of their area, so most of them are smaller sandstone tables rather than granite hills. The 70 plateaus in Brazil and Guyana fall outside this map and have no rock check yet.</p>
 <p><small>At 1:750,000 the map can misplace contacts by a kilometre or more, so a small plateau near the edge of the sandstone can be misread. The map's "Roraima Group" also includes some older sediments in its undivided unit.</small></p>
+</section>
+
+<section>
+<h2>Plateaus without a name look the same as named ones of the same size</h2>
+<p>Each plateau was checked for a name in two gazetteers, GeoNames and OpenStreetMap: a name counts if its point lies on the outline or within 3 km of it. All 11 control tepuis that were found get a name this way. Of 268 separate plateaus, 166 have a name and 102 have none in either source. "No name found" is not the same as unnamed: local and Pemón names are often missing, and the gap is largest in Brazil, where 19 of 23 plateaus have no name in either source, against 61 of 198 in Venezuela.</p>
+<p>Cliff walls were then measured on the full 30 m model, along up to 240 lines running out from each rim. A wall is the tallest stretch steeper than 45° on a line, counted if it drops at least 100 m. Within each size class, the walls of plateaus with and without a name are close: about a third of the rim is walled and the median wall is roughly 150 m on both. The clear difference is size. Every plateau over 100 km² has a name; no-name plateaus are mostly under 5 km² and lie a little farther from the nearest named one (median 19 km against 14 km).</p>
+<div class="scroll"><table class="ctl" id="cmp"></table></div>
+<p style="margin-bottom:0"><small>Each dot is a plateau: share of its rim that is walled (up) against summit area (across, log scale).</small></p>
+<div id="scatter" class="scatter" role="img" aria-label="Share of rim with a wall against plateau area, named and no-name plateaus"></div>
+<div class="legend"><span><i style="background:var(--ink)"></i>Name found</span><span><i style="background:var(--brown)"></i>No name found</span><span>Hover a dot for details</span></div>
+<h3>No-name plateaus with walls as strong as named ones</h3>
+<p>No-name plateaus whose wall share and median wall height both reach at least the median of named plateaus in their size class, and which lie on Roraima rock or outside the geologic map. The two largest, 74 and 38 km² in Amazonas state, Venezuela, have no gazetteer name within 15 km.</p>
+<div class="scroll"><table class="ctl" id="cand"></table></div>
+<p><small>Two cautions. Detection limits were tuned on named tepuis, so both groups already passed the same cliff and drop tests. And 88% of plateaus have most of their wall readings in radar gaps filled from older models, which smooth cliffs: walls read low (Auyán-tepui's median wall is 272 m here, though its walls reach about 1,000 m at Angel Falls), so compare walls between plateaus, not against field figures.</small></p>
 </section>
 
 <section class="note">
@@ -133,7 +147,15 @@ const names=[['Roraima',5.17,-60.76],['Auyán-tepui',5.87,-62.53],['Chimantá',5
 $('map').insertAdjacentHTML('beforeend',names.map(n=>`<div class="lbl" style="left:${(n[2]+68)*10}%;top:${(7-n[1])/7*100}%">${esc(n[0])}</div>`).join(''));
 
 function parse(t){const [h,...rs]=t.trim().split('\n');const k=h.split(',');return rs.map(r=>{const v=r.split(',');const o={};k.forEach((kk,i)=>{const x=v[i];o[kk]=x!==''&&!isNaN(x)?+x:x});return o})}
-Promise.all([fetch('plateaus.csv').then(r=>r.text()),fetch('controls.json').then(r=>r.json())]).then(([csv,ctl])=>{
+Promise.all([fetch('plateaus.csv').then(r=>r.text()),fetch('controls.json').then(r=>r.json()),fetch('compare.json').then(r=>r.json())]).then(([csv,ctl,cmp])=>{
+  const pc=v=>v==null?'–':Math.round(v*100)+'%', mm=v=>v==null?'–':fmt(v)+' m';
+  $('cmp').innerHTML='<thead><tr><th>Size</th><th>Group</th><th>Plateaus</th><th>On Roraima rock (mapped)</th><th>Walled rim (median)</th><th>Median wall</th><th>Tallest walls (90th pct)</th><th>Drop to foot</th></tr></thead><tbody>'+
+    cmp.all.filter(r=>r.n>0).map(r=>`<tr><td>${esc(r.size)}</td><td>${r.named?'name found':'no name found'}</td><td>${r.n}</td><td>${r.on_roraima==null?'–':pc(r.on_roraima)+' of '+r.n_mapped}</td><td>${pc(r.wall_share)}</td><td>${mm(r.wall_med_m)}</td><td>${mm(r.wall_p90_m)}</td><td>${mm(r.drop_m)}</td></tr>`).join('')+'</tbody>';
+  const sc=$('scatter'),lx=a=>(Math.log10(a)-0)/(Math.log10(3000))*100;
+  sc.innerHTML=[1,10,100,1000].map(a=>`<span class="ax" style="left:${lx(a)}%;bottom:-20px">${fmt(a)} km²</span>`).join('')+[0,0.5,1].map(v=>`<span class="ax" style="left:-34px;bottom:${v*100}%">${v*100}%</span>`).join('')+
+    cmp.points.map(p=>`<span class="d" style="left:${lx(p.area)}%;bottom:${p.share*100}%;background:${p.named?'var(--ink)':'var(--brown)'}" title="#${p.n} ${esc(p.name||'no name found')}: ${fmt(p.area)} km², ${Math.round(p.share*100)}% walled, median wall ${fmt(p.h)} m"></span>`).join('');
+  $('cand').innerHTML='<thead><tr><th>No.</th><th>Lat</th><th>Lon</th><th>Country</th><th>Area</th><th>Grade</th><th>Walled rim</th><th>Median wall</th><th>On Roraima rock</th><th>Nearest named plateau</th></tr></thead><tbody>'+
+    cmp.candidates.map(c=>`<tr><td>${c.n}</td><td>${c.lat}</td><td>${c.lon}</td><td>${esc(c.country)}</td><td>${c.area} km²</td><td>${esc(c.grade)}</td><td>${pc(c.wall_share)}</td><td>${mm(c.wall_med)}</td><td>${c.rock==null?'not mapped':pc(c.rock)}</td><td>${c.near_named_km} km</td></tr>`).join('')+'</tbody>';
   const all=parse(csv);
   const top=all.filter(r=>r.within===0), clear=top.filter(r=>r.grade==='clear'), poss=top.filter(r=>r.grade==='possible');
   const sum=a=>a.reduce((s,r)=>s+r.area_km2,0);
@@ -154,13 +176,13 @@ Promise.all([fetch('plateaus.csv').then(r=>r.text()),fetch('controls.json').then
   $('ctl').innerHTML='<thead><tr><th>Tepui</th><th>Found as</th><th>Area here</th><th>Quoted area</th><th>Top here</th><th>Quoted height</th><th>Summits inside</th></tr></thead><tbody>'+
    ctl.map(c=>`<tr><td>${esc(c.name)}</td><td>${c.found==='no'?'not found':'plateau '+esc(c.found)}</td><td>${c.area==null?'–':fmt(c.area)+' km²'}</td><td>${c.pub_area==null?'–':fmt(c.pub_area)+' km²'}</td><td>${c.top==null?'–':fmt(c.top)+' m'}</td><td>${fmt(c.pub_h)} m</td><td>${cell(c.inside)}</td></tr>`).join('')+'</tbody>';
 
-  const cols=[['n','No.'],['grade','Grade'],['within','Inside'],['lat','Lat'],['lon','Lon'],['area_km2','Area km²'],['rim_level_m','Rim level m'],['top_m','Top m'],['drop_m','Drop m'],['rim_cliff','Rim cliff'],['flat_top','Flat top'],['on_roraima','On Roraima rock']];
+  const cols=[['n','No.'],['name','Name (GeoNames/OSM)'],['grade','Grade'],['within','Inside'],['lat','Lat'],['lon','Lon'],['area_km2','Area km²'],['rim_level_m','Rim level m'],['top_m','Top m'],['drop_m','Drop m'],['rim_cliff','Rim cliff'],['flat_top','Flat top'],['on_roraima','On Roraima rock'],['wall_share','Walled rim'],['wall_med_m','Median wall m']];
   let key='area_km2',dir=-1;
   function rows(){const f=$('flt').value;return all.filter(r=>f==='all'||(f==='clear'?r.grade==='clear':r.within===0))}
   function draw(){
     const rs=rows().slice().sort((a,b)=>(a[key]>b[key]?1:a[key]<b[key]?-1:0)*dir);
     $('tbl').innerHTML='<thead><tr>'+cols.map(c=>`<th tabindex="0" data-k="${c[0]}"${c[0]===key?' aria-sort="'+(dir<0?'descending':'ascending')+'"':''}>${c[1]}</th>`).join('')+'</tr></thead><tbody>'+
-      rs.map(r=>'<tr>'+cols.map(c=>{const v=r[c[0]];if(c[0]==='grade')return `<td><span class="g" style="background:${v==='clear'?'#d6127e':'#2673d9'}"></span>${esc(v)}</td>`;if(c[0]==='within')return `<td>${v?esc(v):''}</td>`;if(c[0]==='on_roraima')return `<td>${v==null||v===''?'not mapped':Math.round(v*100)+'%'}</td>`;return `<td>${typeof v==='number'&&c[0]!=='lat'&&c[0]!=='lon'&&c[0]!=='rim_cliff'&&c[0]!=='flat_top'?fmt(v):esc(v)}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+      rs.map(r=>'<tr>'+cols.map(c=>{const v=r[c[0]];if(c[0]==='grade')return `<td><span class="g" style="background:${v==='clear'?'#d6127e':'#2673d9'}"></span>${esc(v)}</td>`;if(c[0]==='within')return `<td>${v?esc(v):''}</td>`;if(c[0]==='name')return `<td>${v?esc(v):'<span style="color:var(--mute)">no name found</span>'}</td>`;if(c[0]==='wall_share')return `<td>${v===''||v==null?'–':Math.round(v*100)+'%'}</td>`;if(c[0]==='on_roraima')return `<td>${v==null||v===''?'not mapped':Math.round(v*100)+'%'}</td>`;return `<td>${typeof v==='number'&&c[0]!=='lat'&&c[0]!=='lon'&&c[0]!=='rim_cliff'&&c[0]!=='flat_top'?fmt(v):esc(v)}</td>`}).join('')+'</tr>').join('')+'</tbody>';
   }
   $('tbl').addEventListener('click',e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;dir=k===key?-dir:-1;key=k;draw()});
   $('tbl').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k){e.target.click()}});
