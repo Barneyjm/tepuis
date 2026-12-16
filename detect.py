@@ -147,6 +147,9 @@ def run(p=P):
         within[ch] = host
     lab = np.zeros(z.shape, np.int32)
     rows = []
+    # rock type from geology.py (USGS map, Venezuela only), if it has been run
+    ror = np.load(D / "roraima180.npy") if (D / "roraima180.npy").exists() else None
+    ven = np.load(D / "venezuela180.npy") if (D / "venezuela180.npy").exists() else None
     for ch in order:
         c = best[ch]; i = num[ch]
         r0, c0, mk = c["r0"], c["c0"], c["mask"]
@@ -160,6 +163,11 @@ def run(p=P):
                          rim_level_m=c["level"], top_m=int(zz.max()), top_lat=round(tla, 4), top_lon=round(tlo, 4),
                          flat_top=round(c["flat"], 3), summit_median_m=int(c["zin"]), foot_m=int(c["zout"]), drop_m=int(c["zin"] - c["zout"]),
                          rim_cliff=round(c["rim"], 3)))
+        if ror is not None and ven is not None:
+            win = (slice(r0, r0 + mk.shape[0]), slice(c0, c0 + mk.shape[1]))
+            v = float(ven[win][mk].mean())
+            rows[-1]["in_venezuela"] = round(v, 3)
+            rows[-1]["on_roraima"] = round(float(ror[win][mk].mean()), 3) if v >= 0.5 else None
     np.save(D / "plateau_labels180.npy", lab)
     return pd.DataFrame(rows)
 

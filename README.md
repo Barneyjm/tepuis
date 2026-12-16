@@ -21,3 +21,14 @@ SRTM (see the FLM mask), but Maverick Rock on Roraima is original radar data and
 
 Data: Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH
 2014-2018, provided under COPERNICUS by the European Union and ESA.
+
+## Rock check (geology.py)
+
+`geology.py` downloads the USGS Digital geologic map and GIS database of Venezuela (Hackley,
+Urbani, Karlsen and Garrity, 2006, USGS Data Series 199, 1:750,000), reads its Access
+geodatabase with access-parser, and rasterizes the Roraima Group units and Venezuela's outline
+onto the 180 m grid. `detect.py` then adds `in_venezuela` and `on_roraima` (share of each
+outline) to plateaus.csv. Run order: fetch.py, mosaic.py, geology.py, detect.py, summarize.py,
+map.py, build_site.py. Result (2026-12-15): 42 of 50 clear plateaus in Venezuela are mostly on
+Roraima rock (99% of clear area); 100 of 148 possible ones are too (96% of their area).
+Brazil and Guyana have no rock check yet.

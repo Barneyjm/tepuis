@@ -87,6 +87,12 @@ a{color:var(--mag)}
 <p style="margin-top:10px"><small>Autana is a single tower; no level of it reaches 1 km², the size limit. Ilú-tepui (Tramen) has a cliff-bound rim in the data, but its top is too rugged to pass the flat-top test.</small></p>
 </section>
 
+<section>
+<h2>Almost every plateau found in Venezuela is on Roraima sandstone</h2>
+<p>The detector only looks at shape. To check whether it finds real tepuis, each plateau in Venezuela was laid over the USGS geologic map of Venezuela (Hackley and others, 2006, 1:750,000), which maps the Roraima Group, the ancient sandstone that tepuis are made of. Of 50 clear plateaus in Venezuela, 42 are mostly on Roraima rock, holding 99% of the clear summit area; the 8 that are not are all small, 27 km² or less. Even among the "possible" plateaus, 100 of 148 are on Roraima rock and hold 96% of their area, so most of them are smaller sandstone tables rather than granite hills. The 70 plateaus in Brazil and Guyana fall outside this map and have no rock check yet.</p>
+<p><small>At 1:750,000 the map can misplace contacts by a kilometre or more, so a small plateau near the edge of the sandstone can be misread. The map's "Roraima Group" also includes some older sediments in its undivided unit.</small></p>
+</section>
+
 <section class="note">
 <h2>Heights in this data can be hundreds of metres wrong</h2>
 <p>Two tepui summits have survey-grade heights, and the data is far too low at both. Roraima's true summit was measured in June 2026 at 2,805.8 m (Eric Gilbertson, survey-grade GNSS); the data reads 2,265 m there, 540 m low. Pico da Neblina was measured by Brazil's IBGE by GPS at 2,995.3 m; the highest point the data has on that plateau is 2,763 m, 232 m low.</p>
@@ -148,13 +154,13 @@ Promise.all([fetch('plateaus.csv').then(r=>r.text()),fetch('controls.json').then
   $('ctl').innerHTML='<thead><tr><th>Tepui</th><th>Found as</th><th>Area here</th><th>Quoted area</th><th>Top here</th><th>Quoted height</th><th>Summits inside</th></tr></thead><tbody>'+
    ctl.map(c=>`<tr><td>${esc(c.name)}</td><td>${c.found==='no'?'not found':'plateau '+esc(c.found)}</td><td>${c.area==null?'–':fmt(c.area)+' km²'}</td><td>${c.pub_area==null?'–':fmt(c.pub_area)+' km²'}</td><td>${c.top==null?'–':fmt(c.top)+' m'}</td><td>${fmt(c.pub_h)} m</td><td>${cell(c.inside)}</td></tr>`).join('')+'</tbody>';
 
-  const cols=[['n','No.'],['grade','Grade'],['within','Inside'],['lat','Lat'],['lon','Lon'],['area_km2','Area km²'],['rim_level_m','Rim level m'],['top_m','Top m'],['drop_m','Drop m'],['rim_cliff','Rim cliff'],['flat_top','Flat top']];
+  const cols=[['n','No.'],['grade','Grade'],['within','Inside'],['lat','Lat'],['lon','Lon'],['area_km2','Area km²'],['rim_level_m','Rim level m'],['top_m','Top m'],['drop_m','Drop m'],['rim_cliff','Rim cliff'],['flat_top','Flat top'],['on_roraima','On Roraima rock']];
   let key='area_km2',dir=-1;
   function rows(){const f=$('flt').value;return all.filter(r=>f==='all'||(f==='clear'?r.grade==='clear':r.within===0))}
   function draw(){
     const rs=rows().slice().sort((a,b)=>(a[key]>b[key]?1:a[key]<b[key]?-1:0)*dir);
     $('tbl').innerHTML='<thead><tr>'+cols.map(c=>`<th tabindex="0" data-k="${c[0]}"${c[0]===key?' aria-sort="'+(dir<0?'descending':'ascending')+'"':''}>${c[1]}</th>`).join('')+'</tr></thead><tbody>'+
-      rs.map(r=>'<tr>'+cols.map(c=>{const v=r[c[0]];if(c[0]==='grade')return `<td><span class="g" style="background:${v==='clear'?'#d6127e':'#2673d9'}"></span>${esc(v)}</td>`;if(c[0]==='within')return `<td>${v?esc(v):''}</td>`;return `<td>${typeof v==='number'&&c[0]!=='lat'&&c[0]!=='lon'&&c[0]!=='rim_cliff'&&c[0]!=='flat_top'?fmt(v):esc(v)}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+      rs.map(r=>'<tr>'+cols.map(c=>{const v=r[c[0]];if(c[0]==='grade')return `<td><span class="g" style="background:${v==='clear'?'#d6127e':'#2673d9'}"></span>${esc(v)}</td>`;if(c[0]==='within')return `<td>${v?esc(v):''}</td>`;if(c[0]==='on_roraima')return `<td>${v==null||v===''?'not mapped':Math.round(v*100)+'%'}</td>`;return `<td>${typeof v==='number'&&c[0]!=='lat'&&c[0]!=='lon'&&c[0]!=='rim_cliff'&&c[0]!=='flat_top'?fmt(v):esc(v)}</td>`}).join('')+'</tr>').join('')+'</tbody>';
   }
   $('tbl').addEventListener('click',e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;dir=k===key?-dir:-1;key=k;draw()});
   $('tbl').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k){e.target.click()}});
