@@ -9,11 +9,13 @@ Method (on a 180 m version of the mosaic):
      on and each smaller piece of at least MIN_KM2 starts its own. On each chain keep the level whose rim is most cliff-bound (the cliff top), if
      the rim is at least RIM cliff, the drop at least DROP and at least FLAT of the top is
      gentler than FLAT_DEG (which separates table mountains from ordinary peaks and ridges). Chains that split off from a kept
-     chain are recorded as summits within that massif.
+     chain are recorded separately; a plateau whose outline lies at least 90% inside a larger
+     one is listed as a summit within it.
 
 Heights in the Copernicus DEM can be hundreds of metres wrong on some plateaus (Roraima
-reads 400-540 m low against a 2026 GNSS survey, with no flag in the quality masks), so the
-method relies on shape, and absolute heights are reported as unverified.
+reads 400-540 m low against a 2026 GNSS survey, Neblina 232 m low against IBGE's GPS
+height; partly radar gaps filled from SRTM), so the method relies on shape, and absolute
+heights are reported as unverified.
 """
 import numpy as np, pandas as pd
 from scipy import ndimage as ndi
@@ -124,30 +126,40 @@ def run(p=P):
     # gentle ground on top: 180 m slope under FLAT_DEG
     flat = (slope_deg(ndi.uniform_filter(z, 2), dx, dy) < p["flat_deg"]).astype(np.float32)
     area_px = np.broadcast_to((dx * dy)[:, None], z.shape)
-    best, first_parent = select(candidates(z, s, flat, area_px, p), p)
+    best, _ = select(candidates(z, s, flat, area_px, p), p)
 
-    def ancestor(ch):
-        q = first_parent.get(ch, 0)
-        while q and q not in best: q = first_parent.get(q, 0)
-        return q
-
+    # nesting by geometry: a plateau is inside the smallest larger plateau that covers at
+    # least 90% of its outline
     order = sorted(best, key=lambda ch: -best[ch]["area"])
     num = {ch: i for i, ch in enumerate(order, 1)}
+    box = {ch: (best[ch]["r0"], best[ch]["c0"], best[ch]["r0"] + best[ch]["mask"].shape[0], best[ch]["c0"] + best[ch]["mask"].shape[1]) for ch in order}
+    within = {}
+    for j, ch in enumerate(order):
+        a0, b0, a1, b1 = box[ch]; mk = best[ch]["mask"]; host = 0
+        for big in order[:j][::-1]:                       # smallest larger first
+            A0, B0, A1, B1 = box[big]
+            if A0 > a0 or B0 > b0 or A1 < a1 or B1 < b1:
+                if not (A0 < a1 and a0 < A1 and B0 < b1 and b0 < B1): continue
+            r0, c0, r1, c1 = max(a0, A0), max(b0, B0), min(a1, A1), min(b1, B1)
+            if r0 >= r1 or c0 >= c1: continue
+            ov = (mk[r0 - a0:r1 - a0, c0 - b0:c1 - b0] & best[big]["mask"][r0 - A0:r1 - A0, c0 - B0:c1 - B0]).sum()
+            if ov >= 0.9 * mk.sum(): host = num[big]; break
+        within[ch] = host
     lab = np.zeros(z.shape, np.int32)
     rows = []
     for ch in order:
-        c = best[ch]; i = num[ch]; anc = ancestor(ch)
+        c = best[ch]; i = num[ch]
         r0, c0, mk = c["r0"], c["c0"], c["mask"]
-        if not anc: lab[r0:r0 + mk.shape[0], c0:c0 + mk.shape[1]][mk] = i
+        if not within[ch]: lab[r0:r0 + mk.shape[0], c0:c0 + mk.shape[1]][mk] = i
         rr, cc = np.nonzero(mk)
         zz = zm[r0:r0 + mk.shape[0], c0:c0 + mk.shape[1]][mk]
         k = int(np.argmax(zz))
         tla, tlo = m.LAT_TOP - (r0 + rr[k] + 0.5) * F / m.N, m.LON_LEFT + (c0 + cc[k] + 0.5) * F / m.N
         cla, clo = m.LAT_TOP - (r0 + rr.mean() + 0.5) * F / m.N, m.LON_LEFT + (c0 + cc.mean() + 0.5) * F / m.N
-        rows.append(dict(n=i, within=num.get(anc, 0), lat=round(cla, 4), lon=round(clo, 4), area_km2=round(c["area"], 1),
+        rows.append(dict(n=i, within=within[ch], lat=round(cla, 4), lon=round(clo, 4), area_km2=round(c["area"], 1),
                          rim_level_m=c["level"], top_m=int(zz.max()), top_lat=round(tla, 4), top_lon=round(tlo, 4),
-                         flat_top=round(c["flat"], 2), summit_median_m=int(c["zin"]), foot_m=int(c["zout"]), drop_m=int(c["zin"] - c["zout"]),
-                         rim_cliff=round(c["rim"], 2)))
+                         flat_top=round(c["flat"], 3), summit_median_m=int(c["zin"]), foot_m=int(c["zout"]), drop_m=int(c["zin"] - c["zout"]),
+                         rim_cliff=round(c["rim"], 3)))
     np.save(D / "plateau_labels180.npy", lab)
     return pd.DataFrame(rows)
 

@@ -2,13 +2,24 @@
 import numpy as np, pandas as pd
 import detect as d
 df = pd.read_csv(d.D / "plateaus.csv")
-df["grade"] = np.where((df.rim_cliff >= 0.25) & (df.drop_m >= 400), "clear", "possible")
+RIM, DROP = 0.25, 400
+df["grade"] = np.where((df.rim_cliff >= RIM) & (df.drop_m >= DROP), "clear", "possible")
 df.to_csv(d.D / "plateaus.csv", index=False)
 top = df[df.within == 0]
 for g in ("clear", "possible"):
     t = top[top.grade == g]
     print(f"{g}: {len(t)} plateaus, {t.area_km2.sum():.0f} km2, median {t.area_km2.median():.1f} km2")
 c = df[df.grade == "clear"]
+lab = np.load(d.D / "plateau_labels180.npy")
+lat, dx, dy = d.geo(lab.shape)
+union = ((lab > 0) * (dx * dy)[:, None]).sum()
+print(f"top-level area: listed {top.area_km2.sum():.0f} km2, union of outlines {union:.0f} km2")
+print("\nsensitivity of the clear grade (top-level plateaus):")
+for rim in (0.20, 0.25, 0.30):
+    for drop in (300, 400, 500):
+        t = top[(top.rim_cliff >= rim) & (top.drop_m >= drop)]
+        big = t[t.area_km2 >= 500]
+        print(f"  rim>={rim:.2f} drop>={drop}: {len(t):3d} plateaus, {t.area_km2.sum():5.0f} km2, {len(big)} over 500 km2 hold {big.area_km2.sum() / max(t.area_km2.sum(), 1):.0%}")
 print("all clear incl. summits inside massifs:", len(c))
 print("\nsize classes (top-level, clear):")
 t = top[top.grade == "clear"]

@@ -13,9 +13,11 @@ Finds tepui-like plateaus (flat tops ringed by cliffs) across the Guiana Highlan
 
 `dbg.py NAME LAT LON` prints every contour level's area, rim cliff share and drop at a point.
 
-Heights in this DEM can be hundreds of metres wrong on some plateaus: Roraima reads 540 m
-low against a 2026 survey-grade GNSS measurement (2,805.8 m), with no sign of it in the
-quality masks. Detection therefore uses shape, and heights are reported as unverified.
+Heights in this DEM can be hundreds of metres wrong on some plateaus: Roraima's true summit
+reads 540 m low against a 2026 survey-grade GNSS measurement (2,805.8 m) and Pico da Neblina
+232 m low against IBGE's GPS height (2,995.3 m). Both points sit in radar gaps filled from
+SRTM (see the FLM mask), but Maverick Rock on Roraima is original radar data and still reads
+409 m low. Detection therefore uses shape, and heights are reported as unverified.
 
 Data: Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH
 2014-2018, provided under COPERNICUS by the European Union and ESA.

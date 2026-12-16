@@ -7,7 +7,7 @@ CTRL = {
     "Chimantá massif": (5.30, -62.15, None, 2698), "Duida": (3.40, -65.65, None, 2358), "Marahuaka": (3.66, -65.41, None, 2832),
     "Neblina": (0.83, -65.97, None, 2995), "Sarisariñama": (4.53, -64.23, None, 2350), "Jaua": (4.80, -64.45, None, 2250),
     "Autana": (4.86, -67.45, None, 1300), "Ptari": (5.78, -61.78, None, 2400), "Guaiquinima": (5.80, -63.60, None, 1650),
-    "Ilú (Tramen)": (5.38, -60.95, None, 2700),
+    "Ilú (Tramen)": (5.42, -60.98, None, 2700),
 }
 def run():
     df = pd.read_csv(d.D / "plateaus.csv")
