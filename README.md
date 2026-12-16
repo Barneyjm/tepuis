@@ -50,3 +50,5 @@ build_site.py.
 ## Published article
 
 `docs/` is served by GitHub Pages at https://barneyjm.github.io/tepuis/ (the inventory) and https://barneyjm.github.io/tepuis/roraima/ (3D model, built by `roraima3d.py`). `build_site.py` refreshes the inventory's data files in `docs/`; they are committed because Pages serves them.
+
+Photos in `docs/img/` are from Wikimedia Commons (CC BY-SA 2.0/3.0 or public domain), resized to 1,400 px; each is credited with its author, licence and file page on the article. Up (2009) is linked, not shown: its poster and stills are Disney copyright.

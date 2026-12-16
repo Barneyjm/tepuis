@@ -52,22 +52,62 @@ td .g{display:inline-block;width:10px;height:10px;margin-right:6px}
 button,select{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 button:focus-visible,select:focus-visible,th:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
 .abstract{border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding-block:12px 14px;margin-top:14px}.abstract h2{font-size:15px;letter-spacing:.04em;margin-bottom:6px}.abstract p{max-width:75ch}
+.hero{position:relative;margin:0;background:#13242e}.heroimg{position:relative}
+.hero img{display:block;width:100%;height:min(78vh,760px);object-fit:cover;object-position:50% 40%}
+.herotext{position:absolute;inset:auto 0 0 0;padding:clamp(18px,4vw,48px) 16px clamp(42px,5vw,64px);background:linear-gradient(to top,rgb(8 18 24/.82),rgb(8 18 24/.35) 70%,transparent)}
+.herotext h1{color:#fbfbf2;max-width:1208px;margin:0 auto;font-size:clamp(32px,6vw,68px);text-shadow:0 2px 18px rgb(0 0 0/.35)}
+.hero figcaption{position:absolute;right:10px;bottom:8px;max-width:min(90%,560px);font-size:11px;line-height:1.35;color:#e6eef0;text-align:right}
+.hero figcaption a{color:#e6eef0}
+figure{margin:0}
+figcaption{font-size:13px;color:var(--mute);margin-top:6px;line-height:1.4}
+figure img{display:block;width:100%;height:auto}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:28px;align-items:start}
+.intro p+p{margin-top:10px}
+.gallery .grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.gallery .g-wide img,.gallery .g-tall img{height:100%;max-height:560px;object-fit:cover}
+.gallery .row2{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.gallery .row2 img{aspect-ratio:3/2;object-fit:cover}
+@media (max-width:640px){.gallery .grid,.gallery .row2{grid-template-columns:1fr}.gallery .g-wide img,.gallery .g-tall img{height:auto}.gallery .g-tall img{max-height:420px}.hero img{height:min(62svh,560px)}.hero figcaption{position:static;max-width:none;padding:6px 16px 0;text-align:left;background:var(--bg);color:var(--mute)}.hero figcaption a{color:var(--mute)}}
+.wide-old img{border:1px solid var(--line)}
 .note{border-left:4px solid var(--mag);padding:10px 14px;background:var(--panel)}
 small{color:var(--mute);font-size:13px}
 a{color:var(--mag)}
 </style>
 </head>
 <body>
+<figure class="hero">
+<div class="heroimg">
+<img src="img/kukenan.jpg" alt="Kukenán-tepui at sunset: a flat-topped mountain with sheer orange cliffs rising above green savanna" width="1400" height="929">
+<div class="herotext"><h1>Tepuis, the mountains of Up, are twice as common as usually counted</h1></div>
+</div>
+<figcaption>Kukenán-tepui at sunset, from the Tëk river in the Gran Sabana. Photo: <a href="https://commons.wikimedia.org/wiki/File:Kukenan_Tepuy_at_Sunset.jpg">Paolo Costa Baldi</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons</figcaption>
+</figure>
 <main>
 <header>
-<h1>Tepuis, the mountains of Up, are twice as common as usually counted</h1>
 <p><small>December 2026 · <a href="roraima/">Roraima in 3D</a> · <a href="https://github.com/Barneyjm/tepuis">Code on GitHub</a></small></p>
 <section class="abstract" aria-labelledby="abs">
 <h2 id="abs">Abstract</h2>
 <p>Tepuis, the sandstone table mountains of the Guiana Shield, are usually counted at about 115, a figure repeated without a stated method, and published areas and heights for individual tepuis often conflict. This survey measures the whole region (0–7° N, 58–68° W) one way: every flat-topped, cliff-bound plateau standing at least 250 m above its surroundings in the Copernicus 30 m elevation model. It finds 268 separate plateaus with about 11,000 km² of summit. The 62 most cliff-bound (124 counting summits inside massifs) match the familiar count, and five of them hold 77% of their summit area. The other 206 are smaller or less cliff-bound, but they are not a different landform: where the USGS geologic map of Venezuela covers them, 100 of 148 stand on the same Roraima Group sandstone. Under this definition, tepui-type plateaus are more than twice as common as the usual count. 102 of them have no name in GeoNames or OpenStreetMap, yet their cliff walls closely match those of named tepuis of the same size; size is the main thing that separates named plateaus from unnamed ones. Outlines and areas are dependable (within −12% to +60% of published areas for 11 named tepuis); absolute heights are not, with Roraima's summit 540 m too low in this data. The full inventory, with positions, areas, rock and wall measurements, is published below as a common reference for classifying, naming and studying these plateaus.</p>
 </section>
-<p style="margin-top:14px">Most people know tepuis from Pixar's <i>Up</i> (2009): the cliff-walled plateau with a waterfall that Carl and Ellie dream of is modelled on them, and the film's artists climbed Roraima while designing it. Tepuis are the table mountains of the Guiana Shield: remnants of a sandstone plain laid down about 1.8 billion years ago, cut into islands by erosion, with sheer walls up to a kilometre high. They are famous, but they have never been measured as a group in a consistent way. Published counts range from "more than 50" to 115, and quoted areas and heights often disagree. This article measures all of them the same way from free satellite elevation data, checks the result against named tepuis and a geologic map, and compares the plateaus that have names with those that do not.</p>
 </header>
+<section class="intro">
+<div>
+<p>Most people know tepuis from Pixar's <a href="https://en.wikipedia.org/wiki/Up_(2009_film)"><i>Up</i></a> (2009). Carl and Ellie's dream of Paradise Falls, and the cliff-walled plateau Carl's house finally lands on, are drawn from them: in 2004 the director Pete Docter and eleven Pixar artists travelled to Roraima and on to Angel Falls, which pours off Auyán-tepui, to study them for the film.</p>
+<p>Tepuis are the table mountains of the Guiana Shield: remnants of a sandstone plain laid down about 1.8 billion years ago, cut into islands by erosion, with sheer walls up to a kilometre high. Their tops are isolated worlds of bare rock, bog and plants found nowhere else. They are famous, but they have never been measured as a group in a consistent way. Published counts range from "more than 50" to 115, and quoted areas and heights often disagree. This article measures all of them the same way from free satellite elevation data, checks the result against named tepuis and a geologic map, and compares the plateaus that have names with those that do not.</p>
+</div>
+<figure class="side"><img src="img/angel.jpg" alt="Angel Falls dropping from the wall of Auyán-tepui into the Devil's Canyon" width="1400" height="848" loading="lazy"><figcaption>Angel Falls, the world's highest waterfall, drops about 979 m from Auyán-tepui. Photo: <a href="https://commons.wikimedia.org/wiki/File:Salto_Angel_-_Ca%C3%B1on_del_Diablo.JPG">Heribert Dezeo</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons</figcaption></figure>
+</section>
+
+<section class="gallery" aria-label="What a tepui looks like">
+<h2>What a tepui looks like</h2>
+<div class="grid">
+<figure class="g-wide"><img src="img/wall.jpg" alt="The sheer pale cliff face of Roraima rising above cloud, with another tepui on the horizon" width="1400" height="1050" loading="lazy"><figcaption>The wall. Roraima's cliffs rise about 400 m above the forest at their foot. Photo: <a href="https://commons.wikimedia.org/wiki/File:Pared_de_Roraima.jpg">Carlos Santos</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons</figcaption></figure>
+<figure class="g-tall"><img src="img/summit.jpg" alt="Wind-carved black sandstone towers on the summit of Roraima" width="929" height="1400" loading="lazy"><figcaption>The top. Bare black sandstone, carved by rain into towers and mazes. Roraima's summit. Photo: <a href="https://commons.wikimedia.org/wiki/File:Roraima-Tepui_Plateau.jpg">Jeff Johnson</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons</figcaption></figure>
+<div class="row2">
+<figure><img src="img/roraima.jpg" alt="Looking along Roraima's rim, with the flat top of a neighbouring tepui in the distance" width="1400" height="1051" loading="lazy"><figcaption>The edge. Looking along Roraima's rim to a neighbouring tepui. Photo: <a href="https://commons.wikimedia.org/wiki/File:Mount_Roraima,_Venezuela_(12371474504).jpg">M M from Switzerland</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a>, via Wikimedia Commons</figcaption></figure>
+<figure><img src="img/carrao.jpg" alt="Three small flat-topped tepuis on the horizon beyond the Carrao river" width="1400" height="932" loading="lazy"><figcaption>The small ones. Three tepuis of a few km² each above the Carrao river, Canaima. Most plateaus in this survey are this size. Photo: <a href="https://commons.wikimedia.org/wiki/File:Carrao_river_and_tepuys.jpg">Berrucomons</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons</figcaption></figure>
+</div>
+</div>
+</section>
 
 <section>
 <div class="mapwrap" id="map"><img src="map.jpg" alt="Shaded relief map of the Guiana Highlands with detected plateaus outlined in pink (clear) and blue (possible)" width="2000" height="1400"></div>
@@ -116,6 +156,8 @@ a{color:var(--mag)}
 <div class="scroll"><table class="ctl" id="cand"></table></div>
 <p><small>Two cautions. Detection limits were tuned on named tepuis, so both groups already passed the same cliff and drop tests. And 88% of plateaus have most of their wall readings in radar gaps filled from older models, which smooth cliffs: walls read low (Auyán-tepui's median wall is 272 m here, though its walls reach about 1,000 m at Angel Falls), so compare walls between plateaus, not against field figures.</small></p>
 </section>
+
+<figure class="side wide-old"><img src="img/schomburgk.jpg" alt="1841 colour engraving of Roraima's flat-topped cliffs seen from the savanna, with palms and a campfire in front" width="1400" height="1024" loading="lazy"><figcaption>Roraima in 1841, from Robert Schomburgk's survey of British Guiana. Tepuis have been mapped and argued over for nearly two centuries. Image: <a href="https://commons.wikimedia.org/wiki/File:Schomburgk_Twelve_Views_Roraima.jpg">Charles Bentley after Robert Schomburgk, 1841</a>, public domain, via Wikimedia Commons</figcaption></figure>
 
 <section class="note">
 <h2>Heights in this data can be hundreds of metres wrong</h2>
