@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roraima and Kukenán in 3D</title>
+<meta name="claude:search" content="Interactive 3D terrain model of the Roraima and Kukenán tepuis, with a note on the elevation data's 400–540 m error, the flat-topped sandstone mountains on the Venezuela, Brazil and Guyana border. Drag to orbit the cliffs, change the vertical exaggeration and the sun angle. Built from the free Copernicus 30 m elevation model; a relief map or terrain viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#12262f);--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#4d5f68,#9fb3ba);--line:light-dark(#d9dccf,#24404b);--brown:light-dark(#a8551b,#e08a4c);--mag:light-dark(#d6127e,#ff5ca8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding-inline:16px;padding-block:20px 40px;display:grid;gap:20px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;font-weight:800;margin:0;text-wrap:balance}
+h2{font-size:20px;margin:0 0 6px}
+p{margin:0;max-width:68ch}
+.lede{color:var(--mute);margin-top:8px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;border:1px solid var(--line);background:var(--panel)}
+#view{position:relative;overflow:hidden;min-height:min(68vh,640px);background:linear-gradient(#bfe3ee,#eaf5f8);touch-action:none}
+:root[data-theme=dark] #view{background:linear-gradient(#0a1820,#1b3540)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #view{background:linear-gradient(#0a1820,#1b3540)}}
+#view canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.tag{position:absolute;transform:translate(-50%,-100%);pointer-events:none;font-weight:800;font-size:14px;color:#13242e;background:#fbfbf2e6;padding:2px 8px;border-left:3px solid #d6127e;white-space:nowrap}
+.tag small{display:block;font-weight:400;font-size:12px;color:#4d5f68}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#13242e;font-weight:600}
+aside{padding:18px;display:grid;gap:16px;align-content:start;border-left:1px solid var(--line)}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+label span{font-weight:400;color:var(--mute);font-size:14px}
+input[type=range]{width:100%;height:44px;accent-color:var(--brown)}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--sea);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.key{display:grid;gap:4px;font-size:14px}
+.key div{display:flex;gap:8px;align-items:center}
+.key i{width:22px;height:12px;flex:none}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.fact b{display:block;font-size:34px;line-height:1.1;font-weight:800;color:var(--brown)}
+.fact span{color:var(--mute);font-size:15px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;border-top:1px solid var(--line);padding-top:20px}
+.notes p+p{margin-top:8px}
+a{color:var(--mag)}
+small.src{color:var(--mute);font-size:13px}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}#view{min-height:min(58vh,100vw)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Roraima in 3D: the shape is right, the summit is 540 m too low</h1>
+<p><small><a href="../">Back to the tepui inventory</a></small></p>
+<p class="lede">A 3D model of the two tepuis on the Venezuela, Brazil and Guyana border, from the free Copernicus 30 m elevation data. Drag to turn it, pinch or scroll to zoom. A 2026 ground survey shows this data puts Roraima’s plateau 400–540 m lower than it is.</p>
+</header>
+
+<section class="stage">
+<div id="view"><div id="load">Loading elevation data…</div></div>
+<aside>
+<label>Vertical exaggeration <span id="exv">1.5×</span>
+<input id="ex" type="range" min="1" max="3" step="0.1" value="1.5"></label>
+<label>Sun direction <span id="sunv">from the north-west</span>
+<input id="sun" type="range" min="0" max="359" step="1" value="315"></label>
+<label>Sun height <span id="altv">35°</span>
+<input id="alt" type="range" min="5" max="85" step="1" value="35"></label>
+<div class="btns">
+<button id="vS" type="button">From the savanna</button>
+<button id="vT" type="button">From above</button>
+<button id="vR" type="button">Roraima's prow</button>
+</div>
+<div class="key" id="key"></div>
+</aside>
+</section>
+
+<section class="facts" id="facts"></section>
+
+<section class="notes">
+<div>
+<h2>Why the heights are wrong</h2>
+<p>In June 2026 Eric Gilbertson surveyed Roraima with survey-grade GNSS. The true summit is 2,805.8 m (±0.1 m), on the Guyana side at 5.2110° N, 60.7393° W, and Maverick Rock is 2,754.2 m. At those two points this model reads 2,265 m and 2,345 m: 540 m and 409 m too low. He found the same in every satellite elevation model he checked, the largest errors he has seen anywhere.</p>
+<p>The data’s fill mask explains part of it: 57% of Roraima’s plateau, including the true summit, was a gap in the radar data that was filled from older elevation models (mostly SRTM). But Maverick Rock is original radar data and still reads 409 m low. The likely cause is the plateau itself, a maze of towers and deep chasms that radar struggles to read. Treat the outline and cliffs as right and every height on the plateau as too low.</p>
+</div>
+<div>
+<h2>Is there LiDAR of a tepui?</h2>
+<p>No published airborne LiDAR survey of any tepui turned up. NASA's GEDI LiDAR on the space station records scattered 25 m spots over the region, hundreds of metres apart, which is good for checking heights but not for a model like this one. Brazil's airborne LiDAR strips in Roraima state cover forest plots, not the mountain.</p>
+</div>
+<div>
+<h2>The data</h2>
+<p>Copernicus DEM GLO-30, tile N05 W061, cropped to 5.05–5.30° N and 60.65–60.95° W and kept at its full 30 m grid (1,081 × 900 points). Heights are above sea level (EGM2008).</p>
+<p><small class="src">Produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. Colours are by height, not a photo.</small></p>
+</div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const view=document.getElementById('view'),load=document.getElementById('load');
+// height bands: colour by elevation (m)
+const bands=[[0,'#5f8f3e','Forest and savanna, below 1,300 m'],[1300,'#8a9a52','Lower slopes'],[1700,'#9b8b6e','Talus and cliff'],[2100,'#5b4f47','Plateau sandstone, above 2,100 m']];
+document.getElementById('key').innerHTML=bands.map(b=>`<div><i style="background:${b[1]}"></i>${b[2]}</div>`).join('');
+const lerp=(a,b,t)=>a+(b-a)*t;
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const cols=bands.map(b=>[b[0],hex(b[1])]);
+function colourAt(z){
+  let i=0;while(i<cols.length-1&&z>=cols[i+1][0])i++;
+  if(i===cols.length-1)return cols[i][1];
+  const t=Math.min(1,Math.max(0,(z-cols[i][0])/(cols[i+1][0]-cols[i][0])));
+  const s=t*t*(3-2*t);return cols[i][1].map((c,k)=>lerp(c,cols[i+1][1][k],s));
+}
+
+fetch('height.json').then(r=>r.json()).then(async d=>{
+  load.textContent='Building the model…';await new Promise(r=>setTimeout(r,30));
+  const raw=atob(d.data),n=d.w*d.h,H=new Float32Array(n);
+  for(let i=0;i<n;i++)H[i]=raw.charCodeAt(2*i)|(raw.charCodeAt(2*i+1)<<8);
+  d.peaks.forEach(p=>{p.name=p.east?'Roraima':'Kukenán';p.note=p.east?'surveyed 2,805.8 m; '+p.z.toLocaleString()+' m here':p.z.toLocaleString()+' m in this model'});
+  facts(d,H);
+  build(d,H);
+}).catch(e=>{load.textContent='Could not load the elevation data.';console.error(e)});
+
+function facts(d,H){
+  const px=d.dx*d.dy/1e6;let ro=0,ku=0;
+  // plateau areas above 2,150 m, split by longitude between the two massifs
+  for(let r=0;r<d.h;r++)for(let c=0;c<d.w;c++){if(H[r*d.w+c]>2150){if(c>d.w*0.52)ro++;else ku++}}
+  const low=[...H].sort((a,b)=>a-b)[Math.floor(H.length*0.1)];
+  const items=[['2,805.8 m','Roraima’s surveyed summit (2026); 2,265 m in this model'],[Math.round(ro*px)+' km²','Roraima’s plateau outline in this model'],[Math.round(ku*px)+' km²','Kukenán’s plateau outline'],[(d.w*d.dx/1000).toFixed(0)+' × '+(d.h*d.dy/1000).toFixed(0)+' km','area shown, '+Math.round(low).toLocaleString()+' m at its lowest tenth']];
+  document.getElementById('facts').innerHTML=items.map(f=>`<div class="fact"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
+}
+
+function build(d,H){
+  const W=d.w,R=d.h,kmx=d.dx/1000,kmy=d.dy/1000,base=d.min;
+  const scene=new THREE.Scene();
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  view.appendChild(renderer.domElement);
+  const cam=new THREE.PerspectiveCamera(40,1,0.1,500);
+  const ctl=new THREE.OrbitControls(cam,renderer.domElement);
+  ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.49;ctl.minDistance=3;ctl.maxDistance=80;
+
+  const geo=new THREE.BufferGeometry(),pos=new Float32Array(W*R*3),col=new Float32Array(W*R*3);
+  const cx=(W-1)*kmx/2,cz=(R-1)*kmy/2;
+  for(let r=0;r<R;r++)for(let c=0;c<W;c++){
+    const i=r*W+c,z=H[i],k=colourAt(z);
+    pos[3*i]=c*kmx-cx;pos[3*i+1]=(z-base)/1000;pos[3*i+2]=r*kmy-cz;
+    col.set(k,3*i);
+  }
+  const idx=new Uint32Array((W-1)*(R-1)*6);let p=0;
+  for(let r=0;r<R-1;r++)for(let c=0;c<W-1;c++){const a=r*W+c,b=a+1,e=a+W,f=e+1;idx.set([a,e,b,b,e,f],p);p+=6}
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  geo.setIndex(new THREE.BufferAttribute(idx,1));
+  geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}));
+  scene.add(mesh);
+  scene.add(new THREE.HemisphereLight(0xdfefff,0x6b5a40,0.55));
+  const sun=new THREE.DirectionalLight(0xfff4e0,0.95);scene.add(sun);
+
+  const tags=d.peaks.sort((a,b)=>b.east-a.east).map(pk=>{const el=document.createElement('div');el.className='tag';el.innerHTML=`${pk.name}<small>${pk.note}</small>`;view.appendChild(el);
+    return {el,x:pk.c*kmx-cx,z:pk.r*kmy-cz,h:(H[pk.r*W+pk.c]-base)/1000}});
+
+  const ex=document.getElementById('ex'),sunIn=document.getElementById('sun'),alt=document.getElementById('alt');
+  const dirs=['north','north-east','east','south-east','south','south-west','west','north-west'];
+  function setEx(){const v=+ex.value;mesh.scale.y=v;document.getElementById('exv').textContent=v.toFixed(1)+'×'}
+  function setSun(){const az=+sunIn.value*Math.PI/180,el=+alt.value*Math.PI/180;
+    // north is -z in this scene
+    sun.position.set(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
+    document.getElementById('sunv').textContent='from the '+dirs[Math.round(+sunIn.value/45)%8];
+    document.getElementById('altv').textContent=alt.value+'°'}
+  ex.addEventListener('input',setEx);sunIn.addEventListener('input',setSun);alt.addEventListener('input',setSun);
+  setEx();setSun();
+
+  const go=(p,t)=>{cam.position.set(...p);ctl.target.set(...t);ctl.update()};
+  const home=()=>{const n=cam.aspect<1.2;cam.fov=n?62:40;cam.updateProjectionMatrix();go(n?[0.5,5.5,13]:[1.2,3.6,13],[n?0.3:1.2,n?0.2:0.6,1.2])};
+  const roX=tags[0].x,roZ=tags[0].z;
+  document.getElementById('vS').onclick=home;
+  document.getElementById('vT').onclick=()=>go([0,26,0.01],[0,0,0]);
+  document.getElementById('vR').onclick=()=>go([roX+5,2.4,roZ+6.5],[roX,1.4,roZ]);
+  home();
+
+  function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  const ro=new ResizeObserver(size);ro.observe(view);size();home();
+  const v=new THREE.Vector3();
+  function frame(){
+    ctl.update();renderer.render(scene,cam);
+    const w=view.clientWidth,h=view.clientHeight;
+    for(const t of tags){v.set(t.x,t.h*mesh.scale.y+0.15,t.z).project(cam);
+      t.el.hidden=v.z>1;t.el.style.left=((v.x+1)/2*w)+'px';t.el.style.top=((1-v.y)/2*h)+'px'}
+    requestAnimationFrame(frame);
+  }
+  load.remove();frame();
+}
+}
+</script>
+</body>
+</html>

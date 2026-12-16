@@ -9,7 +9,7 @@ Finds tepui-like plateaus (flat tops ringed by cliffs) across the Guiana Highlan
     uv run python summarize.py    # grade clear/possible, print summary figures
     uv run python controls.py     # check against named tepuis
     uv run python map.py          # data/map.jpg
-    uv run python build_site.py   # copy data into site/ for the report page
+    uv run python build_site.py   # copy data into docs/ for the report page
 
 `dbg.py NAME LAT LON` prints every contour level's area, rim cliff share and drop at a point.
 
@@ -46,3 +46,7 @@ wall samples in filled radar gaps, so walls read low. `compare.py` compares the 
 within size classes and lists no-name plateaus whose walls reach the named median for their
 size. Run order after detect.py: names.py, walls.py, compare.py, summarize.py, map.py,
 build_site.py.
+
+## Published article
+
+`docs/` is served by GitHub Pages at https://barneyjm.github.io/tepuis/ (the inventory) and https://barneyjm.github.io/tepuis/roraima/ (3D model, built by `roraima3d.py`). `build_site.py` refreshes the inventory's data files in `docs/`; they are committed because Pages serves them.
