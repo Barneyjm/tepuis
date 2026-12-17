@@ -41,14 +41,13 @@ const gradeTxt = p => p.grade === 'clear' ? 'Clear tepui' : 'Possible tepui';
 function Atlas(root, opt) {
   opt = Object.assign({ mode: 'grade', geology: false, hud: true, revealGeology: false }, opt);
   root.classList.add('at'); if (opt.mode === 'rock') root.classList.add('rock');
-  root.innerHTML = `
+  root.innerHTML = `${opt.hud ? '<div class="at-hud"></div>' : ''}
   <div class="at-view" tabindex="0" aria-label="Map of tepui-type plateaus. Use the search box to find one, plus and minus to zoom.">
     <div class="at-world"><img src="atlas/base.jpg" alt="" width="3000" height="2100" decoding="async">
       <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
         <defs><pattern id="at-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="10" height="10" fill="#ffab3d" fill-opacity=".22"/><line x1="0" y1="0" x2="0" y2="10" stroke="#ffab3d" stroke-opacity=".55" stroke-width="3"/></pattern></defs>
         <g class="at-geo"></g><g class="at-shapes"></g><g class="at-dots"></g></svg></div>
     <div class="at-lbls"></div>
-    ${opt.hud ? '<div class="at-hud"></div>' : ''}
     <div class="at-zoom"><button class="at-btn" data-z="in" aria-label="Zoom in">+</button><button class="at-btn" data-z="out" aria-label="Zoom out">−</button><button class="at-btn" data-z="home" aria-label="Show the whole region" style="font-size:15px">⤢</button></div>
     <div class="at-hint">Use ⌘ or Ctrl + scroll to zoom, or the + button</div>
     <div class="at-tip" hidden></div>
