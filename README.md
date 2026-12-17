@@ -10,6 +10,7 @@ Finds tepui-like plateaus (flat tops ringed by cliffs) across the Guiana Highlan
     uv run python controls.py     # check against named tepuis
     uv run python map.py          # data/map.jpg
     uv run python build_site.py   # copy data into docs/ for the report page
+    uv run python atlas.py        # interactive map layers and per-plateau 3D tiles (docs/atlas/, docs/tiles/)
 
 `dbg.py NAME LAT LON` prints every contour level's area, rim cliff share and drop at a point.
 
@@ -52,3 +53,13 @@ build_site.py.
 `docs/` is served by GitHub Pages at https://barneyjm.github.io/tepuis/ (the inventory) and https://barneyjm.github.io/tepuis/roraima/ (3D model, built by `roraima3d.py`). `build_site.py` refreshes the inventory's data files in `docs/`; they are committed because Pages serves them.
 
 Photos in `docs/img/` are from Wikimedia Commons (CC BY-SA 2.0/3.0 or public domain), resized to 1,400 px; each is credited with its author, licence and file page on the article. Up (2009) is linked, not shown: its poster and stills are Disney copyright.
+
+## Interactive map and 3D (atlas.py)
+
+`atlas.py` writes the layers for the article's interactive map: a 360 m relief image (`docs/atlas/base.jpg`),
+vector outlines of all 268 separate plateaus (`shapes.json`), and the USGS Roraima Group and Venezuela outlines
+(`geology.json`). It also writes one 90 m height tile per plateau (`docs/tiles/<n>.png`: red*256+green = metres
+above the tile minimum, blue = plateau outline; ~5 MB in all). `docs/atlas.js` draws the map (click a plateau for
+its numbers, search by name, toggle layers) and a 3D viewer that loads three.js only when first opened and reuses
+one WebGL context for every plateau. The map in the rock-check section fades in the Roraima Group layer when it
+scrolls into view. Preview locally with `python3 -m http.server -d docs`.

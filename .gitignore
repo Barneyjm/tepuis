@@ -2,3 +2,5 @@ data/
 .venv/
 __pycache__/
 *.png
+!docs/tiles/*.png
+.claude/
