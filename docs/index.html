@@ -80,6 +80,10 @@ figure img{display:block;width:100%;height:auto}
 .tip{position:fixed;z-index:5;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:6px 9px;font-size:13px;line-height:1.35;max-width:260px;box-shadow:0 2px 8px rgb(0 0 0/.15)}
 .note{border-left:4px solid var(--mag);padding:10px 14px;background:var(--panel)}
 small{color:var(--mute);font-size:13px}
+.rockgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px;align-items:start;margin-top:12px}
+.rocktext p+p{margin-top:10px}
+.rockslot{position:sticky;top:12px;border-radius:6px;background:#08151b}
+@media (max-width:900px){.rockgrid{grid-template-columns:minmax(0,1fr)}.rockslot{position:static;order:-1}}
 .b3d{min-height:30px;padding:0 10px;font-size:13px;border-radius:4px}
 a{color:var(--mag)}
 </style>
@@ -103,7 +107,7 @@ a{color:var(--mag)}
 <section class="atlas-sec" aria-labelledby="atlas-h">
 <h2 id="atlas-h">Every plateau found: 268 tepui-type plateaus across the Guiana Highlands</h2>
 <p>Each outline is a plateau the detector found in the elevation data: pink where the rim is mostly cliff and the top stands well above its foot, blue where it is less clear-cut. Click any plateau for its measurements and a 3D model, search by name, or switch on the sandstone layer.</p>
-<div id="atlas" style="margin-top:14px"></div>
+<div id="atlas-home" style="margin-top:14px"><div id="atlas"></div></div>
 </section>
 
 <section class="intro">
@@ -165,9 +169,12 @@ a{color:var(--mag)}
 
 <section>
 <h2>Almost every plateau found in Venezuela is on Roraima sandstone</h2>
-<p>The detector only looks at shape. To check whether it finds real tepuis, each plateau in Venezuela was laid over the USGS geologic map of Venezuela (Hackley and others, 2006, 1:750,000), which maps the Roraima Group, the ancient sandstone that tepuis are made of. Of 50 clear plateaus in Venezuela, 42 are mostly on Roraima rock, holding 99% of the clear summit area; the 8 that are not are all small, 27 km² or less. Even among the "possible" plateaus, 100 of 148 are on Roraima rock and hold 96% of their area, so most of them are smaller sandstone tables rather than granite hills. The 70 plateaus in Brazil and Guyana fall outside this map and have no rock check yet.</p>
-<div id="atlas-rock" style="margin-top:14px"></div>
-<p><small>At 1:750,000 the map can misplace contacts by a kilometre or more, so a small plateau near the edge of the sandstone can be misread. The map's "Roraima Group" also includes some older sediments in its undivided unit.</small></p>
+<div class="rockgrid">
+<div class="rocktext"><p>The detector only looks at shape. To check whether it finds real tepuis, each plateau in Venezuela was laid over the USGS geologic map of Venezuela (Hackley and others, 2006, 1:750,000), which maps the Roraima Group, the ancient sandstone that tepuis are made of. Of 50 clear plateaus in Venezuela, 42 are mostly on Roraima rock, holding 99% of the clear summit area; the 8 that are not are all small, 27 km² or less. Even among the "possible" plateaus, 100 of 148 are on Roraima rock and hold 96% of their area, so most of them are smaller sandstone tables rather than granite hills. The 70 plateaus in Brazil and Guyana fall outside this map and have no rock check yet.</p>
+<p>On the map, the hatched orange is the Roraima Group as the USGS mapped it; pink plateaus sit mostly on it and teal ones mostly off it. The map above moves here and switches to this view while you read this section.</p>
+<p><small>At 1:750,000 the map can misplace contacts by a kilometre or more, so a small plateau near the edge of the sandstone can be misread. The map's "Roraima Group" also includes some older sediments in its undivided unit.</small></p></div>
+<div class="rockslot" id="rock-slot" aria-label="The map, showing the Roraima Group sandstone"></div>
+</div>
 </section>
 
 <section>
@@ -321,8 +328,16 @@ Promise.all([fetch('plateaus.csv').then(r=>r.text()),fetch('controls.json').then
 </script>
 <script>
 addEventListener('DOMContentLoaded',()=>{
-  TepuiAtlas.Atlas(document.getElementById('atlas'),{mode:'grade'});
-  TepuiAtlas.Atlas(document.getElementById('atlas-rock'),{mode:'rock',geology:true,revealGeology:true});
+  // one map: it sits at the top, and moves beside the rock-check text (showing the sandstone) while that section is on screen
+  const el=document.getElementById('atlas'),home=document.getElementById('atlas-home'),slot=document.getElementById('rock-slot');
+  const at=TepuiAtlas.Atlas(el,{mode:'grade'});
+  const reserve=()=>{slot.style.minHeight=slot.contains(el)?'':Math.round(slot.clientWidth*(innerWidth<=640?1.25:0.7)+190)+'px'};
+  reserve();addEventListener('resize',reserve);
+  let inRock=false;
+  new IntersectionObserver(([e])=>{
+    if(e.isIntersecting&&!inRock){inRock=true;home.style.minHeight=home.offsetHeight+'px';slot.style.minHeight='';slot.appendChild(el);at.setMode('rock')}
+    else if(!e.isIntersecting&&inRock){inRock=false;home.appendChild(el);home.style.minHeight='';at.setMode('grade');reserve()}
+  },{rootMargin:'-35% 0px -35% 0px'}).observe(slot.closest('section'));
 });
 </script>
 </body>

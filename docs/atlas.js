@@ -234,6 +234,33 @@ function Atlas(root, opt) {
     const c = q('[data-l=geo]'); c && c.setAttribute('aria-pressed', geoOn);
   }
 
+  // stats strip, layer buttons and legend for the current mode
+  let mode = opt.mode;
+  function chrome() {
+    const clear = P.filter(p => p.grade === 'clear'), poss = P.filter(p => p.grade === 'possible'), sum = a => a.reduce((t, p) => t + p.area_km2, 0);
+    const unnamed = P.filter(p => !p.label).length, on = P.filter(p => p.rock === 'on').length, off = P.filter(p => p.rock === 'off').length, na = P.filter(p => p.rock === 'na').length;
+    const hud = q('.at-hud');
+    if (hud) hud.innerHTML = mode === 'rock'
+      ? `<b class="n">${Math.round(on / (on + off) * 100)}%</b><div class="t">of plateaus mapped in Venezuela sit on Roraima Group sandstone</div><div class="s"><span><i style="background:var(--at-clear)"></i>${on} on it</span><span><i style="background:var(--at-off)"></i>${off} off it</span><span><i style="background:var(--at-none)"></i>${na} outside the map</span></div>`
+      : `<b class="n">${P.length}</b><div class="t">tepui-type plateaus found in the elevation data</div><div class="s"><span><i style="background:var(--at-clear)"></i>${clear.length} clear</span><span><i style="background:var(--at-poss)"></i>${poss.length} possible</span><span>${fmt(sum(P))} km² of summit</span><span>${unnamed} with no name</span></div>`;
+    const chips = mode === 'rock'
+      ? [['geo', 'Roraima Group rock', '#ffab3d', geoOn]]
+      : [['clear', `Clear (${clear.length})`, '#ff3d9a', true], ['poss', `Possible (${poss.length})`, '#5aa8ff', true], ['geo', 'Roraima Group rock', '#ffab3d', geoOn], ['noname', `Only no-name (${unnamed})`, '#fff', false]];
+    q('.at-bar').innerHTML = chips.map(([id, t, c, on]) => `<button class="at-chip" data-l="${id}" aria-pressed="${on}"><i style="background:${c}"></i>${esc(t)}</button>`).join('') +
+      `<input class="at-find" type="search" list="${listId}" placeholder="Find a tepui…" aria-label="Find a tepui by name"><datalist id="${listId}">${P.filter(p => p.label).map(p => `<option value="${esc(p.label)}">`).join('')}</datalist>`;
+    q('.at-leg').innerHTML = mode === 'rock'
+      ? `<span><i style="background:repeating-linear-gradient(130deg,#ffab3d88 0 3px,#ffab3d33 3px 7px);outline:1px solid #ffab3d"></i>Roraima Group on the USGS geologic map (Venezuela only)</span><span><i style="border:1.5px dashed #fff"></i>Venezuela</span><span><i style="background:var(--at-clear)"></i>Plateau mostly on it</span><span><i style="background:var(--at-off)"></i>Plateau mostly off it</span><span><i style="background:var(--at-none)"></i>Brazil and Guyana: not mapped</span>`
+      : `<span><i style="background:var(--at-clear)"></i>Clear tepui: 25% or more of the rim is cliff, top 400 m or more above its foot</span><span><i style="background:var(--at-poss)"></i>Possible: 15–25% cliff or a smaller drop</span><span>Click any plateau to explore it in 3D</span>`;
+  }
+  const listId = 'at-list-' + Math.random().toString(36).slice(2, 8);
+  function setMode(m) {
+    if (m === mode || !P.length) { mode = m; return }
+    mode = m; select(null);
+    root.classList.toggle('rock', m === 'rock'); root.classList.remove('hide-clear', 'hide-poss', 'noname');
+    geoOn = m === 'rock'; chrome(); setGeo(geoOn);
+    go(smin, (view.clientWidth - W * k * smin) / 2, 0, false);
+  }
+
   data().then(({ top }) => {
     P = top;
     const NS = 'http://www.w3.org/2000/svg', fragS = document.createDocumentFragment(), fragD = document.createDocumentFragment();
@@ -247,16 +274,7 @@ function Atlas(root, opt) {
     gShapes.appendChild(fragS); gDots.appendChild(fragD);
     const clear = P.filter(p => p.grade === 'clear'), poss = P.filter(p => p.grade === 'possible'), sum = a => a.reduce((t, p) => t + p.area_km2, 0);
     const unnamed = P.filter(p => !p.label).length;
-    const hud = q('.at-hud');
-    if (hud) hud.innerHTML = opt.mode === 'rock'
-      ? `<b class="n">${Math.round(P.filter(p => p.rock === 'on').length / P.filter(p => p.rock !== 'na').length * 100)}%</b><div class="t">of plateaus mapped in Venezuela sit on Roraima Group sandstone</div><div class="s"><span><i style="background:var(--at-clear)"></i>${P.filter(p => p.rock === 'on').length} on it</span><span><i style="background:var(--at-off)"></i>${P.filter(p => p.rock === 'off').length} off it</span><span><i style="background:var(--at-none)"></i>${P.filter(p => p.rock === 'na').length} outside the map</span></div>`
-      : `<b class="n">${P.length}</b><div class="t">tepui-type plateaus found in the elevation data</div><div class="s"><span><i style="background:var(--at-clear)"></i>${clear.length} clear</span><span><i style="background:var(--at-poss)"></i>${poss.length} possible</span><span>${fmt(sum(P))} km² of summit</span><span>${unnamed} with no name</span></div>`;
-    // controls
-    const chips = opt.mode === 'rock'
-      ? [['geo', 'Roraima Group rock', '#ffab3d', opt.geology]]
-      : [['clear', `Clear (${clear.length})`, '#ff3d9a', true], ['poss', `Possible (${poss.length})`, '#5aa8ff', true], ['geo', 'Roraima Group rock', '#ffab3d', opt.geology], ['noname', `Only no-name (${unnamed})`, '#fff', false]];
-    q('.at-bar').innerHTML = chips.map(([id, t, c, on]) => `<button class="at-chip" data-l="${id}" aria-pressed="${on}"><i style="background:${c}"></i>${esc(t)}</button>`).join('') +
-      `<input class="at-find" type="search" list="at-list-${opt.mode}" placeholder="Find a tepui…" aria-label="Find a tepui by name"><datalist id="at-list-${opt.mode}">${P.filter(p => p.label).map(p => `<option value="${esc(p.label)}">`).join('')}</datalist>`;
+    chrome();
     q('.at-bar').addEventListener('click', e => {
       const b = e.target.closest('[data-l]'); if (!b) return;
       const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on);
@@ -264,24 +282,17 @@ function Atlas(root, opt) {
       if (l === 'geo') setGeo(on); else if (l === 'noname') root.classList.toggle('noname', on); else root.classList.toggle('hide-' + l, !on);
       labels();
     });
-    q('.at-find').addEventListener('change', e => {
+    q('.at-bar').addEventListener('change', e => {
+      if (!e.target.matches('.at-find')) return;
       const v = e.target.value.trim().toLowerCase(); if (!v) return;
       const p = P.find(p => p.label.toLowerCase() === v) || P.find(p => p.label.toLowerCase().includes(v) || String(p.other_names).toLowerCase().includes(v));
       if (p) select(p, true);
     });
-    q('.at-leg').innerHTML = opt.mode === 'rock'
-      ? `<span><i style="background:url(#);background:repeating-linear-gradient(130deg,#ffab3d88 0 3px,#ffab3d33 3px 7px);outline:1px solid #ffab3d"></i>Roraima Group on the USGS geologic map (Venezuela only)</span><span><i style="border:1.5px dashed #fff"></i>Venezuela</span><span><i style="background:var(--at-clear)"></i>Plateau mostly on it</span><span><i style="background:var(--at-off)"></i>Plateau mostly off it</span><span><i style="background:var(--at-none)"></i>Brazil and Guyana: not mapped</span>`
-      : `<span><i style="background:var(--at-clear)"></i>Clear tepui: 25% or more of the rim is cliff, top 400 m or more above its foot</span><span><i style="background:var(--at-poss)"></i>Possible: 15–25% cliff or a smaller drop</span><span>Click any plateau to explore it in 3D</span>`;
     fit();
-    if (opt.geology && !opt.revealGeology) setGeo(true);
-    if (opt.revealGeology) {
-      // fade the sandstone in when the reader reaches this part of the article
-      const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { setGeo(true); io.disconnect() } }), { threshold: 0.45 });
-      io.observe(view);
-    }
+    if (opt.geology) setGeo(true);
   }).catch(err => { console.error(err); q('.at-bar').textContent = 'Could not load the map data.' });
 
-  return { select: n => data().then(() => { const p = P.find(p => p.n === n); p && select(p, true) }), setGeo };
+  return { select: n => data().then(() => { const p = P.find(p => p.n === n); p && select(p, true) }), setGeo, setMode };
 }
 
 /* ---------- 3D viewer: one dialog, one WebGL context, reused for every plateau ---------- */
