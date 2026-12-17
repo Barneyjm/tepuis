@@ -58,8 +58,10 @@ Photos in `docs/img/` are from Wikimedia Commons (CC BY-SA 2.0/3.0 or public dom
 
 `atlas.py` writes the layers for the article's interactive map: a 360 m relief image (`docs/atlas/base.jpg`),
 vector outlines of all 268 separate plateaus (`shapes.json`), and the USGS Roraima Group and Venezuela outlines
-(`geology.json`). It also writes one 90 m height tile per plateau (`docs/tiles/<n>.png`: red*256+green = metres
-above the tile minimum, blue = plateau outline; ~5 MB in all). `docs/atlas.js` draws the map (click a plateau for
+(`geology.json`). It also writes one height tile per plateau from the 30 m DEM (`docs/tiles/<n>.png`, at most 640 x 640 cells, so the
+32 largest plateaus are coarsened to 60-180 m; red*256+green = metres above the tile minimum, blue = plateau outline;
+~26 MB in all). The 30 m source tiles are cached in `data/t30/` (~1.2 GB); `uv run python atlas.py tiles` rebuilds only
+the height tiles. Each plateau also links to Google Maps satellite view. `docs/atlas.js` draws the map (click a plateau for
 its numbers, search by name, toggle layers) and a 3D viewer that loads three.js only when first opened and reuses
 one WebGL context for every plateau. The map in the rock-check section fades in the Roraima Group layer when it
 scrolls into view. Preview locally with `python3 -m http.server -d docs`.

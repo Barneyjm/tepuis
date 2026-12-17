@@ -32,6 +32,9 @@ function data() {
 const geology = () => geoP ||= fetch('atlas/geology.json').then(r => r.json());
 const ringsPath = rings => rings.map(rg => 'M' + rg.map(([lo, la]) => X(lo).toFixed(1) + ',' + Y(la).toFixed(1)).join('L') + 'Z').join('');
 const title = p => p.label || 'No name found (no. ' + p.n + ')';
+// Google Maps satellite view centred on the plateau, zoomed so the whole outline fits
+const gmaps = p => { const span = Math.max(1.2, Math.sqrt(p.area_km2) * 1.8), z = Math.max(9, Math.min(16, Math.round(Math.log2(80150 / span) - 0.3)));
+  return `https://www.google.com/maps/@?api=1&map_action=map&center=${p.lat},${p.lon}&zoom=${z}&basemap=satellite` };
 const gradeTxt = p => p.grade === 'clear' ? 'Clear tepui' : 'Possible tepui';
 
 /* ---------- map ---------- */
@@ -156,7 +159,8 @@ function Atlas(root, opt) {
     card.innerHTML = `<button class="at-btn x" aria-label="Close">×</button><div class="k" style="color:${col}">${gradeTxt(p)}${p.label ? '' : ' · no name in GeoNames or OSM'}</div>
       <h3>${esc(title(p))}</h3>${p.other_names ? `<div style="font-size:13px;color:#9fb3ba">also ${esc(String(p.other_names).split(';').slice(0, 3).join(', '))}</div>` : ''}
       <dl>${facts(p).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
-      <button class="at-go">Explore in 3D <span aria-hidden="true">→</span></button>`;
+      <button class="at-go">Explore in 3D <span aria-hidden="true">→</span></button>
+      <a class="at-sat" href="${gmaps(p)}" target="_blank" rel="noopener">Satellite view in Google Maps ↗</a>`;
     card.hidden = false;
     card.querySelector('.x').onclick = () => select(null);
     card.querySelector('.at-go').onclick = () => Viewer.open(p.n);
@@ -293,10 +297,11 @@ const Viewer = (() => {
   function build() {
     dlg = document.createElement('dialog'); dlg.className = 'v3'; dlg.setAttribute('aria-label', 'Plateau in 3D');
     dlg.innerHTML = `<div class="v3-wrap"><div class="v3-view"><div class="v3-msg">Loading…</div></div>
-      <aside class="v3-side"><div><div class="k"></div><h2></h2></div><p class="v3-hidem">Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move. Heights are from the Copernicus model at 90 m and can be hundreds of metres low.</p>
+      <aside class="v3-side"><div><div class="k"></div><h2></h2></div><p class="v3-hidem">Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move. Heights are from the Copernicus 30 m model and can be hundreds of metres low.</p>
       <dl></dl>
       <label>Vertical exaggeration <span class="exv">2.0×</span><input class="ex" type="range" min="1" max="4" step="0.1" value="2"></label>
       <div class="v3-row"><button data-v="home">Reset view</button><button data-v="top">From above</button><button data-v="low">Along the walls</button></div>
+      <a class="v3-sat" target="_blank" rel="noopener">Satellite view in Google Maps ↗</a>
       <div class="v3-row"><button data-v="prev">← Next larger</button><button data-v="next">Next smaller →</button></div>
       <div class="v3-key v3-hidem"><div><i style="background:#ff3d9a"></i>Rim of the plateau as detected</div><div><i style="background:#56483f"></i>Summit</div><div><i style="background:#b09272"></i>Cliff, steeper than 40°</div><div><i style="background:#6c7c48"></i>Slopes</div><div><i style="background:#2d5233"></i>Lowland forest</div></div>
       </aside></div><button class="v3-close">Close ✕</button>`;
@@ -340,7 +345,7 @@ const Viewer = (() => {
     const meta = idx[n], N = c.width * c.height, Hm = new Float32Array(N), M = new Uint8Array(N);
     for (let i = 0; i < N; i++) { Hm[i] = meta.min + px[4 * i] * 256 + px[4 * i + 1]; M[i] = px[4 * i + 2] > 127 ? 1 : 0 }
     const t = { meta, w: c.width, h: c.height, Hm, M };
-    if (tileCache.size > 6) tileCache.delete(tileCache.keys().next().value);
+    if (tileCache.size > 3) tileCache.delete(tileCache.keys().next().value);
     tileCache.set(n, t); return t;
   }
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t)));
@@ -382,7 +387,8 @@ const Viewer = (() => {
     dlg.querySelector('.k').textContent = (p.grade === 'clear' ? 'Clear tepui' : 'Possible tepui') + ' · no. ' + p.n;
     dlg.querySelector('.k').style.color = p.grade === 'clear' ? '#ff3d9a' : '#5aa8ff';
     dlg.querySelector('h2').textContent = title(p);
-    dlg.querySelector('dl').innerHTML = [['Summit area', fmt(p.area_km2) + ' km²'], ['Highest cell here', fmt(p.top_m) + ' m'], ['Drop to foot', fmt(p.drop_m) + ' m'], ['Rim that is cliff', Math.round(p.rim_cliff * 100) + '%'], ['Median wall', p.wall_med_m === '' ? '–' : fmt(p.wall_med_m) + ' m'], ['Country', COUNTRY[p.country] || p.country || '–']].map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+    dlg.querySelector('dl').innerHTML = [['Summit area', fmt(p.area_km2) + ' km²'], ['Highest cell here', fmt(p.top_m) + ' m'], ['Drop to foot', fmt(p.drop_m) + ' m'], ['Rim that is cliff', Math.round(p.rim_cliff * 100) + '%'], ['Median wall', p.wall_med_m === '' ? '–' : fmt(p.wall_med_m) + ' m'], ['Country', COUNTRY[p.country] || p.country || '–'], ['Grid shown', idx[n] ? (idx[n].res || 90) + ' m' : '–']].map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+    dlg.querySelector('.v3-sat').href = gmaps(p);
     const i = list.findIndex(q => q.n === n);
     dlg.querySelector('[data-v=prev]').disabled = i <= 0; dlg.querySelector('[data-v=next]').disabled = i >= list.length - 1;
     msg.hidden = false; msg.textContent = 'Loading terrain…';
@@ -438,5 +444,5 @@ const Viewer = (() => {
   return { open };
 })();
 
-window.TepuiAtlas = { Atlas, Viewer };
+window.TepuiAtlas = { Atlas, Viewer, gmaps };
 })();

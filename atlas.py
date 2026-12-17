@@ -5,10 +5,11 @@
 
 Writes docs/atlas/base.jpg (3000 x 2100, 360 m pixels), docs/atlas/shapes.json (outline of each separate
 plateau, lon/lat), docs/atlas/geology.json (Roraima Group and Venezuela outlines from the USGS map),
-and docs/tiles/<n>.png + docs/tiles/index.json (90 m heights around each plateau: R*256+G = metres above
+and docs/tiles/<n>.png + docs/tiles/index.json (30 m heights, coarser for big plateaus, around each plateau: R*256+G = metres above
 the tile minimum, B = 255 on the plateau's outline).
 """
-import json
+import io, json, sys, urllib.request
+import tifffile
 import numpy as np, pandas as pd
 from PIL import Image
 from scipy import ndimage as ndi
@@ -55,38 +56,79 @@ def base(z90):
     return rgb.shape
 
 
-def tiles(z90, lab, df):
-    """One height tile per separate plateau, from the 90 m grid."""
-    N90 = m.N                                                  # cells per degree on z90
+T30 = m.D / "t30"
+URL30 = "https://copernicus-dem-30m.s3.amazonaws.com/{n}_DEM/{n}_DEM.tif"
+_t30 = {}
+
+
+def tile30(lat, lon):
+    """30 m DEM tile with south-west corner (lat, lon), lon negative; cached as .npy in data/t30. None if ocean."""
+    key = (lat, lon)
+    if key in _t30: return _t30[key]
+    T30.mkdir(exist_ok=True)
+    f = T30 / f"N{lat:02d}_W{-lon:03d}.npy"
+    if f.exists(): a = np.load(f)
+    else:
+        n = f"Copernicus_DSM_COG_10_N{lat:02d}_00_W{-lon:03d}_00"
+        try: a = tifffile.imread(io.BytesIO(urllib.request.urlopen(URL30.format(n=n), timeout=300).read()))
+        except Exception as e: print("no tile", n, e); a = None
+        if a is not None:
+            assert a.shape == (3600, 3600), a.shape
+            a = np.round(a).astype(np.int16); np.save(f, a)
+    if len(_t30) > 12: _t30.pop(next(iter(_t30)))
+    _t30[key] = a
+    return a
+
+
+def window30(R0, R1, C0, C1):
+    """Heights on the global 30 m grid (row 0 = 7 N, col 0 = 68 W, 3600 per degree)."""
+    out = np.zeros((R1 - R0, C1 - C0), np.float32)
+    for tr in range(R0 // 3600, (R1 - 1) // 3600 + 1):
+        for tc in range(C0 // 3600, (C1 - 1) // 3600 + 1):
+            a = tile30(m.LAT_TOP - tr - 1, m.LON_LEFT + tc)
+            if a is None: continue
+            r0, r1 = max(R0, tr * 3600), min(R1, (tr + 1) * 3600)
+            c0, c1 = max(C0, tc * 3600), min(C1, (tc + 1) * 3600)
+            out[r0 - R0:r1 - R0, c0 - C0:c1 - C0] = a[r0 - tr * 3600:r1 - tr * 3600, c0 - tc * 3600:c1 - tc * 3600]
+    return out
+
+
+def tiles(lab, df, cap=640):
+    """One height tile per separate plateau from the 30 m DEM, at most cap x cap cells (coarser for big plateaus)."""
+    N30 = 3600
     index = {}
     objs = ndi.find_objects(lab)
-    for r in df.itertuples():
+    # visit plateaus tile by tile so the tile cache is reused
+    order = sorted(df.itertuples(), key=lambda r: (int(7 - r.lat), int(r.lon + 68)))
+    for r in order:
         sl = objs[r.n - 1]
         if sl is None: continue
-        # 180 m bbox -> 90 m, with a margin of 45% of the size and at least 3.5 km
-        a0, a1, b0, b1 = sl[0].start * 2, sl[0].stop * 2, sl[1].start * 2, sl[1].stop * 2
+        # 180 m bbox -> 30 m (x6), margin 25% of the size, at least 3 km
+        a0, a1, b0, b1 = sl[0].start * 6, sl[0].stop * 6, sl[1].start * 6, sl[1].stop * 6
         size = max(a1 - a0, b1 - b0)
-        mg = max(int(size * 0.45), 40)
+        half = size // 2 + max(int(size * 0.25), 100)
         cr, cc = (a0 + a1) // 2, (b0 + b1) // 2
-        half = size // 2 + mg
-        R0, R1 = max(cr - half, 0), min(cr + half, z90.shape[0])
-        C0, C1 = max(cc - half, 0), min(cc + half, z90.shape[1])
-        step = max(1, int(np.ceil(max(R1 - R0, C1 - C0) / 220)))
+        R0, R1 = max(cr - half, 0), min(cr + half, 7 * N30)
+        C0, C1 = max(cc - half, 0), min(cc + half, 10 * N30)
+        step = max(1, int(np.ceil(max(R1 - R0, C1 - C0) / cap)))
         R1 = R0 + (R1 - R0) // step * step; C1 = C0 + (C1 - C0) // step * step
-        h = z90[R0:R1, C0:C1].astype(np.float32)
-        h = h.reshape(h.shape[0] // step, step, h.shape[1] // step, step).mean((1, 3))
-        h = np.maximum(h, 0)
-        mk = (lab[R0 // 2:(R1 + 1) // 2, C0 // 2:(C1 + 1) // 2] == r.n).repeat(2, 0).repeat(2, 1)[R0 % 2:R0 % 2 + R1 - R0, C0 % 2:C0 % 2 + C1 - C0]
-        mk = mk.reshape(mk.shape[0] // step, step, mk.shape[1] // step, step).mean((1, 3)) > 0.5
+        h = window30(R0, R1, C0, C1)
+        h = np.maximum(h.reshape(h.shape[0] // step, step, h.shape[1] // step, step).mean((1, 3)), 0)
+        # outline: the 180 m mask, smoothed onto this grid
+        s0, s1, t0, t1 = R0 // 6, -(-R1 // 6), C0 // 6, -(-C1 // 6)
+        mk180 = (lab[s0:s1, t0:t1] == r.n).astype(np.float32)
+        yy = (np.arange(h.shape[0]) * step + step / 2 + R0) / 6 - s0 - 0.5
+        xx = (np.arange(h.shape[1]) * step + step / 2 + C0) / 6 - t0 - 0.5
+        mk = ndi.map_coordinates(ndi.gaussian_filter(mk180, 0.6), np.meshgrid(yy, xx, indexing="ij"), order=1, mode="nearest") > 0.45
         lo = int(h.min()); q = np.clip(np.round(h - lo), 0, 65535).astype(np.uint16)
         img = np.stack([q >> 8, q & 255, np.where(mk, 255, 0)], -1).astype(np.uint8)
         Image.fromarray(img).save(OUT / "tiles" / f"{r.n}.png", optimize=True)
-        cell = 90 * step
-        index[int(r.n)] = dict(w=img.shape[1], h=img.shape[0], min=lo, max=int(h.max()),
+        cell = 30 * step
+        index[int(r.n)] = dict(w=img.shape[1], h=img.shape[0], min=lo, max=int(h.max()), res=cell,
                                dx=round(cell * np.cos(np.radians(r.lat)), 1), dy=cell,
-                               lon0=round(m.LON_LEFT + C0 / N90, 4), lat0=round(m.LAT_TOP - R0 / N90, 4),
-                               lon1=round(m.LON_LEFT + C1 / N90, 4), lat1=round(m.LAT_TOP - R1 / N90, 4))
-    json.dump(index, open(OUT / "tiles" / "index.json", "w"), separators=(",", ":"))
+                               lon0=round(m.LON_LEFT + C0 / N30, 5), lat0=round(m.LAT_TOP - R0 / N30, 5),
+                               lon1=round(m.LON_LEFT + C1 / N30, 5), lat1=round(m.LAT_TOP - R1 / N30, 5))
+    json.dump({k: index[k] for k in sorted(index)}, open(OUT / "tiles" / "index.json", "w"), separators=(",", ":"))
     return index
 
 
@@ -113,9 +155,11 @@ def main():
     keep = lambda rings: [x for x in rings if len(x) >= 6]
     geo = dict(roraima=keep(outlines(ror, N180 / G, tol=0.8)), venezuela=keep(outlines(ven, N180 / G, tol=1.0)))
     json.dump(geo, open(OUT / "atlas" / "geology.json", "w"), separators=(",", ":"))
-    idx = tiles(np.asarray(z90), lab, top)
+    idx = tiles(lab, top)
     print(len(shapes), "outlines;", len(idx), "tiles;", sum(len(r) for r in geo["roraima"]), "geology points")
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["tiles"]:
+        df = pd.read_csv(m.D / "plateaus.csv"); print(len(tiles(np.load(m.D / "plateau_labels180.npy"), df[df.within == 0])), "tiles")
+    else: main()
