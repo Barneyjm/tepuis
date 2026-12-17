@@ -284,7 +284,7 @@ function Atlas(root, opt) {
     const chips = mode === 'rock'
       ? [['geo', 'Roraima Group rock', '#ffab3d', geoOn]]
       : [['clear', `Clear (${clear.length})`, '#ff3d9a', true], ['poss', `Possible (${poss.length})`, '#5aa8ff', true], ['geo', 'Roraima Group rock', '#ffab3d', geoOn], ['noname', `Only no-name (${unnamed})`, '#fff', false]];
-    q('.at-bar').innerHTML = chips.map(([id, t, c, on]) => `<button class="at-chip" data-l="${id}" aria-pressed="${on}"><i style="background:${c}"></i>${esc(t)}</button>`).join('') +
+    q('.at-bar').innerHTML = `<span class="at-seg" role="group" aria-label="Map view">${[['grade', 'Plateaus'], ['rock', 'Roraima sandstone']].map(([m, t]) => `<button data-mode="${m}" aria-pressed="${m === mode}">${t}</button>`).join('')}</span>` + chips.map(([id, t, c, on]) => `<button class="at-chip" data-l="${id}" aria-pressed="${on}"><i style="background:${c}"></i>${esc(t)}</button>`).join('') +
       (mode === 'rock' ? '' : `<select class="at-rank" aria-label="Rank plateaus by"><option value="">Rank by…</option>${Object.entries(RANKS).map(([k2, r]) => `<option value="${k2}"${k2 === rankKey ? ' selected' : ''}>${esc(r[0])}</option>`).join('')}</select>`) +
       `<input class="at-find" type="search" list="${listId}" placeholder="Find a tepui…" aria-label="Find a tepui by name"><datalist id="${listId}">${P.filter(p => p.label).map(p => `<option value="${esc(p.label)}">`).join('')}</datalist>`;
     q('.at-leg').innerHTML = mode === 'rock'
@@ -315,6 +315,7 @@ function Atlas(root, opt) {
     const unnamed = P.filter(p => !p.label).length;
     chrome();
     q('.at-bar').addEventListener('click', e => {
+      const md = e.target.closest('[data-mode]'); if (md) { setMode(md.dataset.mode); return }
       const b = e.target.closest('[data-l]'); if (!b) return;
       const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on);
       const l = b.dataset.l;

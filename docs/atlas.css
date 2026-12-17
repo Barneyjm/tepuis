@@ -114,3 +114,9 @@
 .at-rk.possible{border-color:var(--at-poss)}
 @media (max-width:760px){.at.ranking .at-main{grid-template-columns:minmax(0,1fr)}.at-rankp{border-left:0;border-top:1px solid rgb(255 255 255/.08)}}
 @media (max-width:640px){.at-rank{width:100%}}
+
+.at-seg{display:inline-flex;border:1px solid #ffffff33;border-radius:999px;overflow:hidden;margin-right:4px}
+.at-seg button{font:inherit;font-size:12.5px;background:transparent;color:#cfe3ea;border:0;padding:5px 12px;cursor:pointer}
+.at-seg button+button{border-left:1px solid #ffffff33}
+.at-seg button[aria-pressed=true]{background:#ffab3d;color:#10202a;font-weight:600}
+.at-seg button[data-mode=grade][aria-pressed=true]{background:#ff3d9a;color:#fff}
