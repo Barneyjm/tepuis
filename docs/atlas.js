@@ -86,7 +86,7 @@ function Atlas(root, opt) {
       const span = Math.max(p.box[2] - p.box[0], p.box[3] - p.box[1]) * sc;
       const r = Math.max(2.6, Math.min(6, 1.2 + Math.sqrt(p.area_km2) * 0.55)) / sc;
       e.dot.setAttribute('r', r.toFixed(3));
-      e.dot.style.opacity = span > 16 ? 0 : 1;
+      e.dot.classList.toggle('far', span > 16);       // the outline is big enough: hide the dot
     }
     labels();
   }

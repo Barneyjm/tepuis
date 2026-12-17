@@ -22,6 +22,7 @@
 .at-geo.show{opacity:1}
 .at-geo .ror{fill:url(#at-hatch);stroke:var(--at-rock);stroke-width:var(--sw,1.5px);fill-rule:evenodd}
 .at-geo .ven{fill:none;stroke:#fff;stroke-opacity:.7;stroke-width:var(--sw,1.5px);stroke-dasharray:var(--dash,6 5);fill-rule:evenodd}
+.at-d.far{opacity:0;pointer-events:none}
 .at.hide-clear .clear,.at.hide-poss .possible{opacity:0;pointer-events:none}
 .at.noname .at-p.named,.at.noname .at-d.named{opacity:.12}
 .at-lbls{position:absolute;inset:0;pointer-events:none;overflow:hidden}
