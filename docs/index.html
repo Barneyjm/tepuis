@@ -85,6 +85,9 @@ small{color:var(--mute);font-size:13px}
 .rockslot{position:sticky;top:12px;border-radius:6px;background:#08151b}
 @media (max-width:900px){.rockgrid{grid-template-columns:minmax(0,1fr)}.rockslot{position:static;order:-1}}
 .b3d{min-height:30px;padding:0 10px;font-size:13px;border-radius:4px}
+.acts{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+td.rk{color:var(--mute);text-align:right}
+#q{font:inherit;min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:min(240px,100%)}
 a{color:var(--mag)}
 </style>
 </head>
@@ -207,9 +210,13 @@ a{color:var(--mag)}
 
 <section>
 <h2>All plateaus</h2>
-<p>Every detected plateau. "Inside" gives the number of the massif a summit belongs to. Click a column to sort.</p>
+<p>Every detected plateau. "Inside" gives the number of the massif a summit belongs to. Click a column to sort; # is each plateau's rank in that order. Map shows it on the map above, 3D opens the model.</p>
 <div class="tools">
+<input id="q" type="search" placeholder="Search name or no." aria-label="Search plateaus by name or number">
 <label>Show <select id="flt"><option value="massif">Massifs only (not inside another)</option><option value="clear">Clear only, all levels</option><option value="all">Everything</option></select></label>
+<select id="cty" aria-label="Country"><option value="">All countries</option><option value="VE">Venezuela</option><option value="BR">Brazil</option><option value="GY">Guyana</option><option value="CO">Colombia</option></select>
+<select id="nmf" aria-label="Name"><option value="">Named and no-name</option><option value="named">Name found</option><option value="unnamed">No name found</option></select>
+<span id="cnt" aria-live="polite" style="color:var(--mute);font-size:14px"></span>
 <button id="copy" type="button">Copy as CSV</button><span id="copied" aria-live="polite"></span>
 </div>
 <div class="scroll"><table id="tbl"></table></div>
@@ -310,17 +317,37 @@ Promise.all([fetch('plateaus.csv').then(r=>r.text()),fetch('controls.json').then
   $('ctl').innerHTML='<thead><tr><th>Tepui</th><th>Found as</th><th>Area here</th><th>Quoted area</th><th>Top here</th><th>Quoted height</th><th>Summits inside</th></tr></thead><tbody>'+
    ctl.map(c=>`<tr><td>${esc(c.name)}</td><td>${c.found==='no'?'not found':'plateau '+esc(c.found)}</td><td>${c.area==null?'–':fmt(c.area)+' km²'}</td><td>${c.pub_area==null?'–':fmt(c.pub_area)+' km²'}</td><td>${c.top==null?'–':fmt(c.top)+' m'}</td><td>${fmt(c.pub_h)} m</td><td>${cell(c.inside)}</td></tr>`).join('')+'</tbody>';
 
-  const cols=[['n','No.'],['name','Name (GeoNames/OSM)'],['grade','Grade'],['within','Inside'],['lat','Lat'],['lon','Lon'],['area_km2','Area km²'],['rim_level_m','Rim level m'],['top_m','Top m'],['drop_m','Drop m'],['rim_cliff','Rim cliff'],['flat_top','Flat top'],['on_roraima','On Roraima rock'],['wall_share','Walled rim'],['wall_med_m','Median wall m']];
+  const cols=[['n','No.'],['name','Name (GeoNames/OSM)'],['grade','Grade'],['country','Country'],['within','Inside'],['area_km2','Area km²'],['drop_m','Drop m'],['rim_cliff','Rim cliff'],['wall_share','Walled rim'],['wall_med_m','Median wall m'],['wall_p90_m','Tallest walls m'],['top_m','Top m'],['rim_level_m','Rim level m'],['flat_top','Flat top'],['on_roraima','On Roraima rock'],['lat','Lat'],['lon','Lon']];
   let key='area_km2',dir=-1;
-  function rows(){const f=$('flt').value;return all.filter(r=>f==='all'||(f==='clear'?r.grade==='clear':r.within===0))}
-  function draw(){
-    const rs=rows().slice().sort((a,b)=>(a[key]>b[key]?1:a[key]<b[key]?-1:0)*dir);
-    $('tbl').innerHTML='<thead><tr>'+cols.map(c=>`<th tabindex="0" data-k="${c[0]}"${c[0]===key?' aria-sort="'+(dir<0?'descending':'ascending')+'"':''}>${c[1]}</th>`).join('')+'<th style="cursor:default">3D</th><th style="cursor:default">Map</th></tr></thead><tbody>'+
-      rs.map(r=>'<tr>'+cols.map(c=>{const v=r[c[0]];if(c[0]==='grade')return `<td><span class="g" style="background:${v==='clear'?'#d6127e':'#2673d9'}"></span>${esc(v)}</td>`;if(c[0]==='within')return `<td>${v?esc(v):''}</td>`;if(c[0]==='name')return `<td>${v?esc(v):'<span style="color:var(--mute)">no name found</span>'}</td>`;if(c[0]==='wall_share')return `<td>${v===''||v==null?'–':Math.round(v*100)+'%'}</td>`;if(c[0]==='on_roraima')return `<td>${v==null||v===''?'not mapped':Math.round(v*100)+'%'}</td>`;return `<td>${typeof v==='number'&&c[0]!=='lat'&&c[0]!=='lon'&&c[0]!=='rim_cliff'&&c[0]!=='flat_top'?fmt(v):esc(v)}</td>`}).join('')+`<td>${r.within===0?`<button class="b3d" data-3d="${r.n}" aria-label="Plateau ${r.n} in 3D">View</button>`:''}</td><td><a href="${TepuiAtlas.gmaps(r)}" target="_blank" rel="noopener" aria-label="Plateau ${r.n} in Google Maps satellite view">Satellite ↗</a></td></tr>`).join('')+'</tbody>';
+  function rows(){
+    const f=$('flt').value,c=$('cty').value,nm=$('nmf').value,q=$('q').value.trim().toLowerCase();
+    return all.filter(r=>(f==='all'||(f==='clear'?r.grade==='clear':r.within===0))&&(!c||r.country===c)&&(!nm||(nm==='named')===!!r.name)
+      &&(!q||String(r.n)===q||String(r.name).toLowerCase().includes(q)||String(r.other_names).toLowerCase().includes(q)));
   }
-  $('tbl').addEventListener('click',e=>{const b=e.target.closest('[data-3d]');if(b){TepuiAtlas.Viewer.open(+b.dataset['3d']);return}const k=e.target.closest('th')?.dataset.k;if(!k)return;dir=k===key?-dir:-1;key=k;draw()});
+  // blanks always sort last, whichever way the column is sorted
+  const cmpv=(a,b)=>{const x=a[key],y=b[key],ex=x===''||x==null,ey=y===''||y==null;if(ex||ey)return ex-ey;return (x>y?1:x<y?-1:0)*dir};
+  const pctc=new Set(['rim_cliff','wall_share','on_roraima']),raw=new Set(['lat','lon','flat_top']);
+  function tcell(r,c){const v=r[c];
+    if(c==='grade')return `<span class="g" style="background:${v==='clear'?'#d6127e':'#2673d9'}"></span>${esc(v)}`;
+    if(c==='within')return v?esc(v):'';
+    if(c==='name')return v?esc(v):'<span style="color:var(--mute)">no name found</span>';
+    if(c==='on_roraima')return v==null||v===''?'not mapped':Math.round(v*100)+'%';
+    if(v===''||v==null)return '–';
+    if(pctc.has(c))return Math.round(v*100)+'%';
+    return typeof v==='number'&&!raw.has(c)?fmt(v):esc(v)}
+  function draw(){
+    const rs=rows().slice().sort(cmpv);
+    $('cnt').textContent=rs.length+' plateaus';
+    $('tbl').innerHTML='<thead><tr><th style="cursor:default" title="Rank in the current sort order">#</th>'+cols.map(c=>`<th tabindex="0" data-k="${c[0]}"${c[0]===key?' aria-sort="'+(dir<0?'descending':'ascending')+'"':''}>${c[1]}</th>`).join('')+'<th style="cursor:default">Open</th></tr></thead><tbody>'+
+      rs.map((r,i)=>`<tr><td class="rk">${i+1}</td>`+cols.map(c=>`<td>${tcell(r,c[0])}</td>`).join('')+
+        `<td class="acts"><button class="b3d" data-loc="${r.within||r.n}" aria-label="Show plateau ${r.n} on the map">Map</button>${r.within===0?`<button class="b3d" data-3d="${r.n}" aria-label="Plateau ${r.n} in 3D">3D</button>`:''}<a href="${TepuiAtlas.gmaps(r)}" target="_blank" rel="noopener" aria-label="Plateau ${r.n} in Google Maps satellite view">Satellite ↗</a></td></tr>`).join('')+'</tbody>';
+  }
+  $('tbl').addEventListener('click',e=>{
+    const b=e.target.closest('[data-3d]');if(b){TepuiAtlas.Viewer.open(+b.dataset['3d']);return}
+    const l=e.target.closest('[data-loc]');if(l&&window.tepuiMap){const m=window.tepuiMap;m.view().scrollIntoView({block:'start'});setTimeout(()=>m.select(+l.dataset.loc),120);return}
+    const k=e.target.closest('th')?.dataset.k;if(!k)return;dir=k===key?-dir:(k==='name'?1:-1);key=k;draw()});
   $('tbl').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k){e.target.click()}});
-  $('flt').addEventListener('change',draw);
+  ['flt','cty','nmf'].forEach(id=>$(id).addEventListener('change',draw));let qt;$('q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(draw,120)});
   $('copy').addEventListener('click',()=>{navigator.clipboard.writeText(csv).then(()=>$('copied').textContent='Copied '+all.length+' rows',()=>$('copied').textContent='Copy was blocked by the browser')});
   draw();
 }).catch(e=>{console.error(e);$('figs').textContent='Could not load the inventory data.'});
@@ -330,7 +357,7 @@ Promise.all([fetch('plateaus.csv').then(r=>r.text()),fetch('controls.json').then
 addEventListener('DOMContentLoaded',()=>{
   // one map: it sits at the top, and moves beside the rock-check text (showing the sandstone) while that section is on screen
   const el=document.getElementById('atlas'),home=document.getElementById('atlas-home'),slot=document.getElementById('rock-slot');
-  const at=TepuiAtlas.Atlas(el,{mode:'grade'});
+  const at=TepuiAtlas.Atlas(el,{mode:'grade'});window.tepuiMap=at;
   const reserve=()=>{slot.style.minHeight=slot.contains(el)?'':Math.round(slot.clientWidth*(innerWidth<=640?1.25:0.7)+190)+'px'};
   reserve();addEventListener('resize',reserve);
   let inRock=false;

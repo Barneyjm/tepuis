@@ -35,6 +35,15 @@ const title = p => p.label || 'No name found (no. ' + p.n + ')';
 // Google Maps satellite view centred on the plateau, zoomed so the whole outline fits
 const gmaps = p => { const span = Math.max(1.2, Math.sqrt(p.area_km2) * 1.8), z = Math.max(9, Math.min(16, Math.round(Math.log2(80150 / span) - 0.3)));
   return `https://www.google.com/maps/@?api=1&map_action=map&center=${p.lat},${p.lon}&zoom=${z}&basemap=satellite` };
+// metrics the map and table can rank by: [label, value, format]
+const RANKS = {
+  area: ['Summit area', p => p.area_km2, v => fmt(v) + ' km²'],
+  drop: ['Drop to foot', p => p.drop_m, v => fmt(v) + ' m'],
+  wall: ['Median wall height', p => p.wall_med_m, v => fmt(v) + ' m'],
+  wall90: ['Tallest walls (90th pct)', p => p.wall_p90_m, v => fmt(v) + ' m'],
+  cliff: ['Share of rim that is cliff', p => p.rim_cliff, v => Math.round(v * 100) + '%'],
+  top: ['Highest point (heights run low)', p => p.top_m, v => fmt(v) + ' m'],
+};
 const gradeTxt = p => p.grade === 'clear' ? 'Clear tepui' : 'Possible tepui';
 
 /* ---------- map ---------- */
@@ -42,7 +51,7 @@ function Atlas(root, opt) {
   opt = Object.assign({ mode: 'grade', geology: false, hud: true, revealGeology: false }, opt);
   root.classList.add('at'); if (opt.mode === 'rock') root.classList.add('rock');
   root.innerHTML = `${opt.hud ? '<div class="at-hud"></div>' : ''}
-  <div class="at-view" tabindex="0" aria-label="Map of tepui-type plateaus. Use the search box to find one, plus and minus to zoom.">
+  <div class="at-main"><div class="at-view" tabindex="0" aria-label="Map of tepui-type plateaus. Use the search box to find one, plus and minus to zoom.">
     <div class="at-world"><img src="atlas/base.jpg" alt="" width="3000" height="2100" decoding="async">
       <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
         <defs><pattern id="at-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="10" height="10" fill="#ffab3d" fill-opacity=".22"/><line x1="0" y1="0" x2="0" y2="10" stroke="#ffab3d" stroke-opacity=".55" stroke-width="3"/></pattern></defs>
@@ -52,10 +61,10 @@ function Atlas(root, opt) {
     <div class="at-hint">Use ⌘ or Ctrl + scroll to zoom, or the + button</div>
     <div class="at-tip" hidden></div>
     <div class="at-card" hidden></div>
-  </div>
+  </div><div class="at-rankp" hidden></div></div>
   <div class="at-bar"></div><div class="at-leg"></div>`;
   const q = s => root.querySelector(s);
-  const view = q('.at-view'), world = q('.at-world'), lbls = q('.at-lbls'), tip = q('.at-tip'), card = q('.at-card'), hint = q('.at-hint');
+  const rankp = q('.at-rankp'), view = q('.at-view'), world = q('.at-world'), lbls = q('.at-lbls'), tip = q('.at-tip'), card = q('.at-card'), hint = q('.at-hint');
   const gShapes = q('.at-shapes'), gDots = q('.at-dots'), gGeo = q('.at-geo');
   let k = 1, s = 1, smin = 1, tx = 0, ty = 0, P = [], sel = null, els = new Map();
 
@@ -118,8 +127,14 @@ function Atlas(root, opt) {
   function labels() {
     const sc = k * s, vw = view.clientWidth, vh = view.clientHeight, boxes = [], out = [];
     const minArea = 900 / (s * s);                         // show smaller ones as you zoom in
+    ranked().forEach((p, i) => {                           // rank badges first, so names make room for them
+      const x = ((p.box[0] + p.box[2]) / 2) * sc + tx, y = ((p.box[1] + p.box[3]) / 2) * sc + ty;
+      if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) return;
+      boxes.push([x - 12, y - 12, x + 12, y + 12]);
+      out.push(`<div class="at-rk ${p.grade}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px">${i + 1}</div>`);
+    });
     for (const p of P) {
-      if (!p.label || out.length > 40) continue;
+      if (!p.label || out.length > 50) continue;
       if (root.classList.contains('hide-clear') && p.grade === 'clear') continue;
       if (root.classList.contains('hide-poss') && p.grade === 'possible') continue;
       if (p.area_km2 < Math.min(minArea, p.grade === 'clear' ? 25 : 200) && !(sel && sel.n === p.n)) continue;
@@ -132,6 +147,29 @@ function Atlas(root, opt) {
     }
     lbls.innerHTML = out.join('');
   }
+
+  // ranking: top 10 of the plateaus currently shown, by the chosen measure
+  let rankKey = '';
+  const shown = p => !(root.classList.contains('hide-clear') && p.grade === 'clear') && !(root.classList.contains('hide-poss') && p.grade === 'possible') && !(root.classList.contains('noname') && p.label);
+  function ranked() {
+    if (!rankKey) return [];
+    const f = RANKS[rankKey][1];
+    return P.filter(p => shown(p) && f(p) !== '' && f(p) != null).sort((a, b) => f(b) - f(a)).slice(0, 10);
+  }
+  function renderRank() {
+    root.classList.toggle('ranking', !!rankKey);
+    if (!rankKey) { rankp.hidden = true; return }
+    const [name, f, fm] = RANKS[rankKey], top = ranked();
+    rankp.innerHTML = `<div class="hd"><b>Top 10: ${esc(name.toLowerCase())}</b><button class="at-btn x" aria-label="Close ranking">×</button></div><ol>${top.map(p =>
+      `<li><button data-n="${p.n}"><i style="background:${p.grade === 'clear' ? 'var(--at-clear)' : 'var(--at-poss)'}"></i><span>${esc(p.label || 'No name (no. ' + p.n + ')')}</span><em>${esc(fm(f(p)))}</em></button></li>`).join('')}</ol>${rankKey === 'top' ? '<p>Heights in this data can be hundreds of metres low.</p>' : ''}`;
+    rankp.hidden = false;
+  }
+  rankp.addEventListener('click', e => {
+    if (e.target.closest('.x')) { setRank(''); return }
+    const b = e.target.closest('[data-n]'); if (b) select(P.find(p => p.n === +b.dataset.n), true);
+  });
+  rankp.addEventListener('pointerdown', e => e.stopPropagation());
+  function setRank(key) { rankKey = key; const sel = q('.at-rank'); if (sel) sel.value = key; renderRank(); labels() }
 
   // tooltip and card
   function facts(p) {
@@ -247,6 +285,7 @@ function Atlas(root, opt) {
       ? [['geo', 'Roraima Group rock', '#ffab3d', geoOn]]
       : [['clear', `Clear (${clear.length})`, '#ff3d9a', true], ['poss', `Possible (${poss.length})`, '#5aa8ff', true], ['geo', 'Roraima Group rock', '#ffab3d', geoOn], ['noname', `Only no-name (${unnamed})`, '#fff', false]];
     q('.at-bar').innerHTML = chips.map(([id, t, c, on]) => `<button class="at-chip" data-l="${id}" aria-pressed="${on}"><i style="background:${c}"></i>${esc(t)}</button>`).join('') +
+      (mode === 'rock' ? '' : `<select class="at-rank" aria-label="Rank plateaus by"><option value="">Rank by…</option>${Object.entries(RANKS).map(([k2, r]) => `<option value="${k2}"${k2 === rankKey ? ' selected' : ''}>${esc(r[0])}</option>`).join('')}</select>`) +
       `<input class="at-find" type="search" list="${listId}" placeholder="Find a tepui…" aria-label="Find a tepui by name"><datalist id="${listId}">${P.filter(p => p.label).map(p => `<option value="${esc(p.label)}">`).join('')}</datalist>`;
     q('.at-leg').innerHTML = mode === 'rock'
       ? `<span><i style="background:repeating-linear-gradient(130deg,#ffab3d88 0 3px,#ffab3d33 3px 7px);outline:1px solid #ffab3d"></i>Roraima Group on the USGS geologic map (Venezuela only)</span><span><i style="border:1.5px dashed #fff"></i>Venezuela</span><span><i style="background:var(--at-clear)"></i>Plateau mostly on it</span><span><i style="background:var(--at-off)"></i>Plateau mostly off it</span><span><i style="background:var(--at-none)"></i>Brazil and Guyana: not mapped</span>`
@@ -255,7 +294,7 @@ function Atlas(root, opt) {
   const listId = 'at-list-' + Math.random().toString(36).slice(2, 8);
   function setMode(m) {
     if (m === mode || !P.length) { mode = m; return }
-    mode = m; select(null);
+    mode = m; select(null); rankKey = ''; renderRank();
     root.classList.toggle('rock', m === 'rock'); root.classList.remove('hide-clear', 'hide-poss', 'noname');
     geoOn = m === 'rock'; chrome(); setGeo(geoOn);
     go(smin, (view.clientWidth - W * k * smin) / 2, 0, false);
@@ -280,9 +319,10 @@ function Atlas(root, opt) {
       const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on);
       const l = b.dataset.l;
       if (l === 'geo') setGeo(on); else if (l === 'noname') root.classList.toggle('noname', on); else root.classList.toggle('hide-' + l, !on);
-      labels();
+      renderRank(); labels();
     });
     q('.at-bar').addEventListener('change', e => {
+      if (e.target.matches('.at-rank')) { setRank(e.target.value); return }
       if (!e.target.matches('.at-find')) return;
       const v = e.target.value.trim().toLowerCase(); if (!v) return;
       const p = P.find(p => p.label.toLowerCase() === v) || P.find(p => p.label.toLowerCase().includes(v) || String(p.other_names).toLowerCase().includes(v));
@@ -292,7 +332,7 @@ function Atlas(root, opt) {
     if (opt.geology) setGeo(true);
   }).catch(err => { console.error(err); q('.at-bar').textContent = 'Could not load the map data.' });
 
-  return { select: n => data().then(() => { const p = P.find(p => p.n === n); p && select(p, true) }), setGeo, setMode };
+  return { select: n => data().then(() => { const p = P.find(p => p.n === n); p && select(p, true) }), setGeo, setMode, rank: setRank, view: () => root };
 }
 
 /* ---------- 3D viewer: one dialog, one WebGL context, reused for every plateau ---------- */
@@ -454,5 +494,5 @@ const Viewer = (() => {
   return { open };
 })();
 
-window.TepuiAtlas = { Atlas, Viewer, gmaps };
+window.TepuiAtlas = { Atlas, Viewer, gmaps, RANKS };
 })();

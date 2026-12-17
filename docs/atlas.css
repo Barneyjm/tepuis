@@ -93,3 +93,24 @@
 .at-sat:hover,.v3-sat:hover{background:rgb(255 255 255/.08)}
 .at-sat:focus-visible,.v3-sat:focus-visible{outline:3px solid #ff5ca8;outline-offset:2px}
 .v3-sat{margin-top:0}
+.at-rank{font:600 14px Overpass,system-ui,sans-serif;min-height:38px;padding:0 10px;border-radius:999px;border:1px solid rgb(255 255 255/.18);background:#08151b;color:#e6eef0;cursor:pointer}
+.at-rank:focus-visible{outline:3px solid #ff5ca8;outline-offset:2px}
+.at-main{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+.at.ranking .at-main{grid-template-columns:minmax(0,1fr) 290px}
+.at-rankp{align-self:stretch;overflow:auto;background:#0c1d25;border-left:1px solid rgb(255 255 255/.08);padding:12px 10px 8px}
+.at-rankp .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 2px 6px;font-size:14px}
+.at-rankp .x{width:28px;height:28px;font-size:17px}
+.at-rankp ol{list-style:none;margin:0;padding:0;counter-reset:r}
+.at-rankp li{counter-increment:r}
+.at-rankp li button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:22px 10px minmax(0,1fr) auto;gap:7px;align-items:center;padding:5px 4px;border-radius:5px;cursor:pointer;font-size:13px;color:#e6eef0}
+.at-rankp li button::before{content:counter(r);font-weight:800;color:#9fb3ba;text-align:right}
+.at-rankp li button:hover,.at-rankp li button:focus-visible{background:rgb(255 255 255/.09)}
+.at-rankp li button:focus-visible{outline:2px solid #ff5ca8}
+.at-rankp li i{width:9px;height:9px;border-radius:50%}
+.at-rankp li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at-rankp li em{font-style:normal;font-variant-numeric:tabular-nums;color:#b9c9cf}
+.at-rankp p{margin:6px 4px 0;font-size:12px;color:#9fb3ba}
+.at-rk{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px/1 Overpass,system-ui,sans-serif;background:#fff;color:#08151b;border:2.5px solid var(--at-clear);box-shadow:0 1px 6px rgb(0 0 0/.6)}
+.at-rk.possible{border-color:var(--at-poss)}
+@media (max-width:760px){.at.ranking .at-main{grid-template-columns:minmax(0,1fr)}.at-rankp{border-left:0;border-top:1px solid rgb(255 255 255/.08)}}
+@media (max-width:640px){.at-rank{width:100%}}
