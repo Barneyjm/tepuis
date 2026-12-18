@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="atlas.css">
 <script src="atlas.js" defer></script>
+<script src="laserfigs.js" defer></script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#12262f);--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#4d5f68,#9fb3ba);--line:light-dark(#d9dccf,#24404b);--brown:light-dark(#a8551b,#e08a4c);--mag:light-dark(#d6127e,#ff5ca8);--blue:light-dark(#2673d9,#6ea8ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -87,6 +88,15 @@ td.rk{color:var(--mute);text-align:right}
 #q{font:inherit;min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:min(240px,100%)}
 a{color:var(--mag)}
 h2 .anchor{margin-left:.35em;color:var(--mute);text-decoration:none;opacity:0;font-weight:400}h2:hover .anchor,h2 .anchor:focus{opacity:1}h2[id]{scroll-margin-top:16px}
+.lzfigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin-top:12px}.lzfigs figure{margin:0}.lz-wide{grid-column:1/-1}.lz-wide .lz-plot{max-width:720px}.lz-plot{position:relative}.lz-plot svg{display:block;width:100%;height:auto;overflow:visible}
+.lz-map{border:1px solid var(--line)}.lz-ok circle,i.lz-ok{fill:#8c9599;background:#8c9599;opacity:.55}.lz-neg circle{fill:var(--blue);opacity:.8}.lz-mid circle,i.lz-mid{fill:#f08bbd;background:#f08bbd}.lz-hi circle,i.lz-hi{fill:var(--mag);background:var(--mag)}
+.lz-track{stroke:#fff;stroke-width:2;stroke-dasharray:5 4}.lz-name{font:800 20px Overpass,sans-serif;fill:#fff;paint-order:stroke;stroke:#13242e;stroke-width:3}.lz-map .lz-lbl{fill:#fff;paint-order:stroke;stroke:#13242e;stroke-width:3;font-size:15px}
+.lz-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}.lz-key span{display:flex;gap:5px;align-items:center}.lz-key i{width:10px;height:10px;border-radius:50%;display:inline-block;opacity:1}
+.lz-grid{stroke:var(--line);stroke-width:1}.lz-ax{font:12px Overpass,sans-serif;fill:var(--mute)}.lz-row{fill:var(--ink)}.lz-lbl{font:600 12px Overpass,sans-serif;fill:var(--ink)}
+.lz-dem,.lz-k-dem{fill:none;stroke:var(--mute);stroke-width:2}.lz-cor,.lz-k-cor{fill:none;stroke:var(--mag);stroke-width:2}.lz-dots circle,.lz-k-dot{fill:var(--ink)}.lz-gap{stroke:var(--mag);stroke-width:1.5;stroke-dasharray:3 3}
+.lz-tip[hidden]{display:none}.lz-note{line-height:1.45}.lz-cross{stroke:var(--mute);stroke-width:1}.lz-tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);padding:5px 8px;font-size:12px;display:grid;gap:1px;min-width:130px;box-shadow:0 2px 8px #0002}
+@media (max-width:640px){.lz-plot .lz-ax,.lz-plot .lz-lbl{font-size:21px}.lz-map .lz-lbl{font-size:26px}.lz-name{font-size:30px}}
+.lz-bar{stroke:var(--line);stroke-width:4;stroke-linecap:round}.lz-before,.lz-k-before{fill:var(--mute)}.lz-after,.lz-k-after{fill:var(--mag)}.lz-survey,.lz-k-survey{fill:var(--ink)}
 </style>
 </head>
 <body>
@@ -198,10 +208,13 @@ h2 .anchor{margin-left:.35em;color:var(--mute);text-decoration:none;opacity:0;fo
 
 <section class="note">
 <h2 id="heights">Heights were checked against laser readings from orbit<a class="anchor" href="#heights" aria-label="Link to this section">#</a></h2>
-<p>The radar elevation model is far too low on some summits. Roraima's top was surveyed in June 2026 at 2,805.8 m (Eric Gilbertson, survey-grade GNSS), and the model reads 2,409 m at most anywhere on the plateau. Pico da Neblina, surveyed by Brazil's IBGE by GPS at 2,995.3 m, reads 2,763 m at most.</p>
-<p>To find where and by how much, every plateau was compared with laser heights from two NASA instruments that do not depend on the radar: about 3.2 million GEDI readings and 1.0 million ICESat-2 ground readings. Passes that hit cloud were dropped. The lasers agree with the model to within a few metres on the lowland and on most summits. The errors sit in two places: patches where the radar had no reading and Copernicus filled the gap from older models, which on cliff-bound summits were pinned too low (Auyán-tepui by about 240 m), and, on Roraima's southern summit, a block of radar readings about 435 m low, which likely explains why Maverick Rock, there, read 409 m low in radar data.</p>
-<p>Each such patch was raised or lowered by the laser's median offset, but only where at least two separate passes agree, only within 3 km of a laser reading, and only up to the heights the lasers sampled. 54 of the 268 plateaus were corrected, 12 of them by 100 m or more; tested by holding back groups of passes and predicting them, the typical error near the plateaus fell from 17 m to 12 m, and around Roraima and Auyán from about 150–180 m to 36 m. After correction Roraima's highest point is 2,795 m, 11 m under the survey.</p>
-<p>86 plateaus have filled patches that no two passes covered; their heights are uncorrected and marked "not checked" in the map card and the table. Sharp peaks are still underestimated, since a 30 m cell averages the top (Neblina's highest cell agrees with the laser but is about 230 m under its surveyed peak), and the rim-height chart above uses uncorrected heights. Outlines and areas do not depend on any of this: the detector uses slopes and outlines, not absolute height.</p>
+<p>The radar elevation model cuts the tops off some tepuis. NASA's GEDI and ICESat-2 lasers measure the ground independently, and 4.2 million of their readings were compared with it.</p>
+<div id="laser-figs" class="lzfigs">
+<figure><div class="lz-plot lz-map" data-f="map"></div><div class="lz-key"><span><i class="lz-ok"></i>matches the radar model (within 50 m)</span><span><i class="lz-mid"></i>radar 50–300 m too low</span><span><i class="lz-hi"></i>radar over 300 m too low</span></div><figcaption>Roraima and Kukenán. Each dot is a laser reading. The lowland matches; both summits sit 350–435 m too low.</figcaption></figure>
+<figure><div class="lz-plot" data-f="profile"></div><figcaption>One ICESat-2 track across Roraima, north to south. The radar model flattens the summit; the laser does not.</figcaption></figure>
+<figure class="lz-wide"><div class="lz-plot" data-f="bars"></div><figcaption>Highest point before and after the correction, where it rose by 100 m or more. Roraima's corrected 2,795 m is 11 m under its GNSS survey (Eric Gilbertson, June 2026).</figcaption></figure>
+</div>
+<p class="lz-note"><small>Corrections apply only where two laser passes agree, within 3 km of a reading; 54 plateaus were corrected and 86 have patches no laser checked (marked "not checked" in the map card and table). Sharp peaks still read low: Pico da Neblina's highest cell is 2,763 m against 2,995 m surveyed by Brazil's IBGE. Outlines and areas don't depend on height. Method: <a href="https://github.com/Barneyjm/tepuis/blob/main/correct.py">correct.py</a>.</small></p>
 </section>
 
 <section>

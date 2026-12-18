@@ -3,4 +3,5 @@ data/
 __pycache__/
 *.png
 !docs/tiles/*.png
+!docs/img/*.png
 .claude/

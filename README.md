@@ -59,6 +59,7 @@ applies it only within 3 km of a laser reading and up to the heights sampled, an
 plateau by holding out passes. `correct.py apply` writes the corrected heights into
 data/plateaus.csv (originals kept as *_dem) and reruns walls.py on the corrected surface; atlas.py
 uses the same correction for the 3D tiles. Run after walls.py, before summarize.py and build_site.py.
+`laserfigs.py` writes docs/laser.json and docs/img/laser-relief.png for the page's laser figures.
 `shadows.py` is a parked pilot that tried to measure wall heights from Sentinel-2 shadows.
 
 ## Published article
