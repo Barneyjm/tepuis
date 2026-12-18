@@ -1,5 +1,5 @@
-// Laser figures for the heights section: a map of laser readings over Roraima and Kukenán, one ICESat-2
-// track across Roraima, and highest points before/after the correction. Data: laser.json (laserfigs.py).
+// Laser figures for the heights section: a map of laser readings over Roraima and Kukenán, a laser
+// track across a chosen tepui, and highest points before/after the correction. Data: laser.json (laserfigs.py).
 (() => {
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e };
@@ -13,48 +13,77 @@ function map(root, D) {
   el('image', { href: 'img/laser-relief.png', x: 0, y: 0, width: W, height: H, preserveAspectRatio: 'none' }, svg);
   const g = { ok: el('g', { class: 'lz-ok' }, svg), neg: el('g', { class: 'lz-neg' }, svg), mid: el('g', { class: 'lz-mid' }, svg), hi: el('g', { class: 'lz-hi' }, svg) };
   for (const [lo, la, d] of D.pts) el('circle', { cx: ((lo - lo0) / (lo1 - lo0) * W).toFixed(1), cy: ((la1 - la) / (la1 - la0) * H).toFixed(1), r: 2.6 }, g[bin(d)]);
-  // the profile track and place names
-  const P = D.profile, X = lo => (lo - lo0) / (lo1 - lo0) * W, Y = la => (la1 - la) / (la1 - la0) * H;
-  el('line', { x1: X(P.start[1]), y1: Y(P.start[0]), x2: X(P.end[1]), y2: Y(P.end[0]), class: 'lz-track' }, svg);
-  const t = el('text', { x: X(P.start[1]) + 8, y: Y(P.start[0]) + 4, class: 'lz-lbl' }, svg); t.textContent = 'profile track';
+  const X = lo => (lo - lo0) / (lo1 - lo0) * W, Y = la => (la1 - la) / (la1 - la0) * H;
   [['Roraima', -60.745, 5.205], ['Kukenán', -60.836, 5.222]].forEach(([n, lo, la]) => { const e = el('text', { x: X(lo), y: Y(la), class: 'lz-name', 'text-anchor': 'middle' }, svg); e.textContent = n });
+  // the track shown in the profile, when it lies on this map
+  const line = el('line', { class: 'lz-track' }, svg), lbl = el('text', { class: 'lz-lbl' }, svg); lbl.textContent = 'profile track';
+  const inBox = ([la, lo]) => la > la0 && la < la1 && lo > lo0 && lo < lo1;
+  return P => {
+    const on = inBox(P.start) && inBox(P.end);
+    line.style.display = lbl.style.display = on ? '' : 'none';
+    if (!on) return;
+    line.setAttribute('x1', X(P.start[1])); line.setAttribute('y1', Y(P.start[0])); line.setAttribute('x2', X(P.end[1])); line.setAttribute('y2', Y(P.end[0]));
+    lbl.setAttribute('x', X(P.start[1]) + 8); lbl.setAttribute('y', Y(P.start[0]) + 4);
+  };
 }
 
-function profile(root, D) {
-  const P = D.profile, W = 620, H = 330, m = { l: 66, r: 16, t: 14, b: 34 };
-  const x0 = 0, x1 = P.km[P.km.length - 1], y0 = 600, y1 = 3000;
-  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
-  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Height along one ICESat-2 track across Roraima: the laser rises about 435 m above the radar model on the summit and matches it in the lowland' }, root);
-  for (let v = 1000; v <= 3000; v += 500) {
-    el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: 'lz-grid' }, svg);
-    const t = el('text', { x: m.l - 6, y: Y(v) + 4, class: 'lz-ax', 'text-anchor': 'end' }, svg); t.textContent = fmt(v) + (v === 3000 ? ' m' : '');
+// one laser track across a tepui, with a switch between tepuis
+function profile(root, D, onPick) {
+  const W = 620, H = 330, m = { l: 66, r: 16, t: 14, b: 34 };
+  const bar = document.createElement('div'); bar.className = 'lz-switch'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Choose a tepui');
+  D.profiles.forEach((P, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = P.name; b.dataset.k = k; bar.appendChild(b) });
+  const key = document.createElement('div'); key.className = 'lz-key';
+  key.innerHTML = '<span><i class="lz-k-dot"></i>laser readings</span><span><b class="lz-k-dem"></b>radar model</span><span><b class="lz-k-cor"></b>corrected</span>';
+  const plot = document.createElement('div'); plot.className = 'lz-plot';
+  root.append(bar, key, plot);
+  const cap = root.parentElement.querySelector('figcaption');
+  const tip = document.createElement('div'); tip.className = 'lz-tip'; tip.hidden = true;
+
+  function draw(k) {
+    const P = D.profiles[k];
+    bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k == k));
+    plot.textContent = ''; plot.appendChild(tip); tip.hidden = true;
+    const all = P.laser.concat(P.dem, P.corrected), step = Math.max(...all) - Math.min(...all) > 1200 ? 500 : 250;
+    const y0 = Math.floor((Math.min(...all) - 50) / step) * step, y1 = Math.ceil((Math.max(...all) + 50) / step) * step;
+    const x1 = P.km[P.km.length - 1], xs = x1 > 12 ? 4 : x1 > 6 ? 2 : 1;
+    const X = v => m.l + v / x1 * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+    const gap = P.laser.map((v, i) => v - P.dem[i]), hiG = gap.filter(v => v > 100).sort((a, b) => a - b);
+    const low = hiG.length >= 5, typ = low ? hiG[hiG.length >> 1] : 0;   // the typical summit gap, not a one-off
+    let top = 0; if (low) gap.forEach((v, i) => { if (Math.abs(v - typ) < 40 && P.laser[i] > P.laser[top]) top = i });
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Height along one ${P.inst} track across ${P.name}, laser readings against the radar model` }, plot);
+    for (let v = y0; v <= y1; v += step) {
+      el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: 'lz-grid' }, svg);
+      const t = el('text', { x: m.l - 6, y: Y(v) + 4, class: 'lz-ax', 'text-anchor': 'end' }, svg); t.textContent = fmt(v) + (v + step > y1 ? ' m' : '');
+    }
+    for (let v = 0; v <= x1; v += xs) { const t = el('text', { x: X(v), y: H - m.b + 18, class: 'lz-ax', 'text-anchor': 'middle' }, svg); t.textContent = v + (v + xs > x1 ? ' km' : '') }
+    const line = (k, cls) => el('path', { d: P.km.map((v, i) => (i ? 'L' : 'M') + X(v).toFixed(1) + ' ' + Y(P[k][i]).toFixed(1)).join(''), class: cls }, svg);
+    line('dem', 'lz-dem'); if (low) line('corrected', 'lz-cor');
+    const dots = el('g', { class: 'lz-dots' }, svg);
+    P.km.forEach((v, i) => el('circle', { cx: X(v).toFixed(1), cy: Y(P.laser[i]).toFixed(1), r: 2.2 }, dots));
+    if (low) {   // the summit gap, marked where it is largest
+      const x = X(P.km[top]), right = x > W / 2;
+      el('line', { x1: x, x2: x, y1: Y(P.dem[top]), y2: Y(P.laser[top]) + 4, class: 'lz-gap' }, svg);
+      const g = el('text', { x: x + (right ? -8 : 8), y: Y(P.dem[top]) + 22, class: 'lz-lbl', 'text-anchor': right ? 'end' : 'start' }, svg); g.textContent = `${fmt(typ)} m low`;
+    }
+    key.querySelector('span:last-child').style.display = low ? '' : 'none';
+    if (cap) cap.textContent = `One ${P.inst} track across ${P.name}, north to south. ` + (low
+      ? `On top the radar model is about ${fmt(typ)} m too low; the laser follows the wall all the way.`
+      : `Here the radar model was right: laser and radar agree, cliffs included.`);
+    // hover: nearest reading
+    const cross = el('line', { y1: m.t, y2: H - m.b, class: 'lz-cross', visibility: 'hidden' }, svg);
+    const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+    hit.addEventListener('pointermove', e => {
+      const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W;
+      let i = 0, best = 1e9; P.km.forEach((v, j) => { const d = Math.abs(X(v) - sx); if (d < best) { best = d; i = j } });
+      cross.setAttribute('x1', X(P.km[i])); cross.setAttribute('x2', X(P.km[i])); cross.setAttribute('visibility', 'visible');
+      tip.innerHTML = `<b>${P.km[i].toFixed(1)} km</b><span>Laser ${fmt(P.laser[i])} m</span><span>Radar ${fmt(P.dem[i])} m</span>` + (low ? `<span>Corrected ${fmt(P.corrected[i])} m</span>` : '');
+      tip.hidden = false; tip.style.left = Math.min(r.width - 150, Math.max(0, e.clientX - r.left + 12)) + 'px'; tip.style.top = Math.max(0, e.clientY - r.top - 70) + 'px';
+    });
+    hit.addEventListener('pointerleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden') });
+    onPick(P);
   }
-  for (let v = 0; v <= x1; v += 2) { const t = el('text', { x: X(v), y: H - m.b + 18, class: 'lz-ax', 'text-anchor': 'middle' }, svg); t.textContent = v + (v === 12 ? ' km' : '') }
-  const line = (k, cls) => el('path', { d: P.km.map((v, i) => (i ? 'L' : 'M') + X(v).toFixed(1) + ' ' + Y(P[k][i]).toFixed(1)).join(''), class: cls }, svg);
-  line('dem', 'lz-dem'); line('corrected', 'lz-cor');
-  const dots = el('g', { class: 'lz-dots' }, svg);
-  P.km.forEach((v, i) => el('circle', { cx: X(v).toFixed(1), cy: Y(P.laser[i]).toFixed(1), r: 2.2 }, dots));
-  // the summit gap, labelled where it is largest
-  const top = P.laser.indexOf(Math.max(...P.laser));
-  el('line', { x1: X(P.km[top]), x2: X(P.km[top]), y1: Y(P.dem[top]), y2: Y(P.laser[top]) + 4, class: 'lz-gap' }, svg);
-  const g = el('text', { x: W - m.r, y: Y(P.dem[top]) + 24, class: 'lz-lbl', 'text-anchor': 'end' }, svg); g.textContent = `${fmt(P.laser[top] - P.dem[top])} m low`;
-  const lx = m.l + 12;
-  [['Laser readings', 'lz-k-dot', Y(2930)], ['Corrected', 'lz-k-cor', Y(2730)], ['Radar model', 'lz-k-dem', Y(2530)]].forEach(([s, c, y]) => {
-    if (c === 'lz-k-dot') el('circle', { cx: lx + 6, cy: y - 4, r: 3, class: c }, svg); else el('line', { x1: lx, x2: lx + 14, y1: y - 4, y2: y - 4, class: c }, svg);
-    const t = el('text', { x: lx + 20, y, class: 'lz-ax' }, svg); t.textContent = s;
-  });
-  // hover: nearest reading
-  const tip = document.createElement('div'); tip.className = 'lz-tip'; tip.hidden = true; root.appendChild(tip);
-  const cross = el('line', { y1: m.t, y2: H - m.b, class: 'lz-cross', visibility: 'hidden' }, svg);
-  const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
-  const move = e => {
-    const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W;
-    let i = 0, best = 1e9; P.km.forEach((v, j) => { const d = Math.abs(X(v) - sx); if (d < best) { best = d; i = j } });
-    cross.setAttribute('x1', X(P.km[i])); cross.setAttribute('x2', X(P.km[i])); cross.setAttribute('visibility', 'visible');
-    tip.innerHTML = `<b>${P.km[i].toFixed(1)} km</b><span>Laser ${fmt(P.laser[i])} m</span><span>Radar ${fmt(P.dem[i])} m</span><span>Corrected ${fmt(P.corrected[i])} m</span>`;
-    tip.hidden = false; tip.style.left = Math.min(r.width - 150, Math.max(0, e.clientX - r.left + 12)) + 'px'; tip.style.top = Math.max(0, e.clientY - r.top - 70) + 'px';
-  };
-  hit.addEventListener('pointermove', move); hit.addEventListener('pointerleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden') });
+  bar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) draw(+b.dataset.k) });
+  draw(0);
 }
 
 function dumbbell(root, D) {
@@ -83,8 +112,8 @@ function init() {
   const host = document.getElementById('laser-figs');
   if (!host) return;
   fetch('laser.json').then(r => r.json()).then(D => {
-    map(host.querySelector('[data-f=map]'), D);
-    profile(host.querySelector('[data-f=profile]'), D);
+    const setTrack = map(host.querySelector('[data-f=map]'), D);
+    profile(host.querySelector('[data-f=profile]'), D, setTrack);
     dumbbell(host.querySelector('[data-f=bars]'), D);
   }).catch(e => { host.querySelectorAll('.lz-plot').forEach(p => p.textContent = 'Figure could not load.'); console.error(e) });
 }
