@@ -48,6 +48,19 @@ within size classes and lists no-name plateaus whose walls reach the named media
 size. Run order after detect.py: names.py, walls.py, compare.py, summarize.py, map.py,
 build_site.py.
 
+## Laser height check (lidar.py, correct.py)
+
+The radar DEM is hundreds of metres low on some summits. `lidar.py fetch` and `lidar.py fetch_is2`
+download NASA GEDI L2A and ICESat-2 ATL06 ground-photon heights around every plateau through
+SlideRule (it asks for a one-time GitHub sign-in) into data/gedi/ and data/is2/. `correct.py fit`
+finds where the laser disagrees with the DEM: filled radar gaps pinned too low, and on Roraima a
+block of radar cells ~435 m low. It fits one offset per patch where at least two passes agree,
+applies it only within 3 km of a laser reading and up to the heights sampled, and checks each
+plateau by holding out passes. `correct.py apply` writes the corrected heights into
+data/plateaus.csv (originals kept as *_dem) and reruns walls.py on the corrected surface; atlas.py
+uses the same correction for the 3D tiles. Run after walls.py, before summarize.py and build_site.py.
+`shadows.py` is a parked pilot that tried to measure wall heights from Sentinel-2 shadows.
+
 ## Published article
 
 `docs/` is served by GitHub Pages at https://barneyjm.github.io/tepuis/ (the inventory) and https://barneyjm.github.io/tepuis/roraima/ (3D model, built by `roraima3d.py`). `build_site.py` refreshes the inventory's data files in `docs/`; they are committed because Pages serves them.

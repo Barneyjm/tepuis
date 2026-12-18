@@ -3,7 +3,7 @@ import json, shutil
 import pandas as pd
 import controls, mosaic as m
 p = pd.read_csv(m.D / "plateaus.csv")
-for c in ("name", "other_names"):                  # the page splits the CSV on commas
+for c in ("name", "other_names", "laser_check"):   # the page splits the CSV on commas
     p[c] = p[c].fillna("").str.replace(",", " ", regex=False)
 p.to_csv("docs/plateaus.csv", index=False)
 shutil.copy(m.D / "compare.json", "docs/compare.json")

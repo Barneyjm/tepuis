@@ -42,7 +42,14 @@ const RANKS = {
   wall: ['Median wall height', p => p.wall_med_m, v => fmt(v) + ' m'],
   wall90: ['Tallest walls (90th pct)', p => p.wall_p90_m, v => fmt(v) + ' m'],
   cliff: ['Share of rim that is cliff', p => p.rim_cliff, v => Math.round(v * 100) + '%'],
-  top: ['Highest point (heights run low)', p => p.top_m, v => fmt(v) + ' m'],
+  top: ['Highest point', p => p.top_m, v => fmt(v) + ' m'],
+};
+// what the NASA laser check found for this plateau (see the heights note on the page)
+const laserTxt = p => {
+  const o = +p.laser_offset_m || 0, st = String(p.laser_check || '');
+  if (o) return 'corrected ' + (o > 0 ? '+' : '−') + fmt(Math.abs(o)) + ' m';
+  if (/^(checked|corrected|radar)/.test(st)) return st.includes('part') ? 'partly checked, no shift' : 'checked, no shift';
+  return 'not checked';
 };
 const gradeTxt = p => p.grade === 'clear' ? 'Clear tepui' : 'Possible tepui';
 
@@ -161,7 +168,7 @@ function Atlas(root, opt) {
     if (!rankKey) { rankp.hidden = true; return }
     const [name, f, fm] = RANKS[rankKey], top = ranked();
     rankp.innerHTML = `<div class="hd"><b>Top 10: ${esc(name.toLowerCase())}</b><button class="at-btn x" aria-label="Close ranking">×</button></div><ol>${top.map(p =>
-      `<li><button data-n="${p.n}"><i style="background:${p.grade === 'clear' ? 'var(--at-clear)' : 'var(--at-poss)'}"></i><span>${esc(p.label || 'No name (no. ' + p.n + ')')}</span><em>${esc(fm(f(p)))}</em></button></li>`).join('')}</ol>${rankKey === 'top' ? '<p>Heights in this data can be hundreds of metres low.</p>' : ''}`;
+      `<li><button data-n="${p.n}"><i style="background:${p.grade === 'clear' ? 'var(--at-clear)' : 'var(--at-poss)'}"></i><span>${esc(p.label || 'No name (no. ' + p.n + ')')}</span><em>${esc(fm(f(p)))}</em></button></li>`).join('')}</ol>${rankKey === 'top' ? '<p>Corrected with NASA laser readings where checked; 86 plateaus are unchecked and may read low.</p>' : ''}`;
     rankp.hidden = false;
   }
   rankp.addEventListener('click', e => {
@@ -175,7 +182,7 @@ function Atlas(root, opt) {
   function facts(p) {
     const rows = [['Summit area', fmt(p.area_km2) + ' km²'], ['Drop to foot', fmt(p.drop_m) + ' m'], ['Rim that is cliff', Math.round(p.rim_cliff * 100) + '%'],
       ['Median wall', p.wall_med_m === '' ? '–' : fmt(p.wall_med_m) + ' m'], ['On Roraima rock', p.rock === 'na' ? 'not mapped' : Math.round(p.on_roraima * 100) + '%'],
-      ['Country', COUNTRY[p.country] || p.country || '–']];
+      ['Country', COUNTRY[p.country] || p.country || '–'], ['Laser height check', laserTxt(p)]];
     if (p.inside) rows.splice(1, 0, ['Summits inside', p.inside]);
     return rows;
   }
@@ -348,7 +355,7 @@ const Viewer = (() => {
   function build() {
     dlg = document.createElement('dialog'); dlg.className = 'v3'; dlg.setAttribute('aria-label', 'Plateau in 3D');
     dlg.innerHTML = `<div class="v3-wrap"><div class="v3-view"><div class="v3-msg">Loading…</div></div>
-      <aside class="v3-side"><div><div class="k"></div><h2></h2></div><p class="v3-hidem">Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move. Heights are from the Copernicus 30 m model and can be hundreds of metres low.</p>
+      <aside class="v3-side"><div><div class="k"></div><h2></h2></div><p class="v3-hidem">Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move. Heights are from the Copernicus 30 m model, corrected with NASA laser readings where they could be checked.</p>
       <dl></dl>
       <label>Vertical exaggeration <span class="exv">2.0×</span><input class="ex" type="range" min="1" max="4" step="0.1" value="2"></label>
       <div class="v3-row"><button data-v="home">Reset view</button><button data-v="top">From above</button><button data-v="low">Along the walls</button></div>
@@ -438,7 +445,7 @@ const Viewer = (() => {
     dlg.querySelector('.k').textContent = (p.grade === 'clear' ? 'Clear tepui' : 'Possible tepui') + ' · no. ' + p.n;
     dlg.querySelector('.k').style.color = p.grade === 'clear' ? '#ff3d9a' : '#5aa8ff';
     dlg.querySelector('h2').textContent = title(p);
-    dlg.querySelector('dl').innerHTML = [['Summit area', fmt(p.area_km2) + ' km²'], ['Highest cell here', fmt(p.top_m) + ' m'], ['Drop to foot', fmt(p.drop_m) + ' m'], ['Rim that is cliff', Math.round(p.rim_cliff * 100) + '%'], ['Median wall', p.wall_med_m === '' ? '–' : fmt(p.wall_med_m) + ' m'], ['Country', COUNTRY[p.country] || p.country || '–'], ['Grid shown', idx[n] ? (idx[n].res || 90) + ' m' : '–']].map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+    dlg.querySelector('dl').innerHTML = [['Summit area', fmt(p.area_km2) + ' km²'], ['Highest point', fmt(p.top_m) + ' m'], ['Laser height check', laserTxt(p)], ['Drop to foot', fmt(p.drop_m) + ' m'], ['Rim that is cliff', Math.round(p.rim_cliff * 100) + '%'], ['Median wall', p.wall_med_m === '' ? '–' : fmt(p.wall_med_m) + ' m'], ['Country', COUNTRY[p.country] || p.country || '–'], ['Grid shown', idx[n] ? (idx[n].res || 90) + ' m' : '–']].map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
     dlg.querySelector('.v3-sat').href = gmaps(p);
     const i = list.findIndex(q => q.n === n);
     dlg.querySelector('[data-v=prev]').disabled = i <= 0; dlg.querySelector('[data-v=next]').disabled = i >= list.length - 1;
@@ -450,7 +457,7 @@ const Viewer = (() => {
       if (R.mesh) { R.scene.remove(R.mesh); R.mesh.geometry.dispose(); R.mesh.material.dispose(); R.mesh = null }
       if (R.tag) { R.tag.el.remove(); R.tag = null }
       const b = mesh(t, p); R.mesh = b.m; R.mesh.scale.y = +dlg.querySelector('.ex').value; R.scene.add(R.mesh);
-      const el = document.createElement('div'); el.className = 'v3-tag'; el.innerHTML = `${esc(p.label || 'No name found')}<small>${fmt(p.top_m)} m in this model</small>`; view.appendChild(el);
+      const el = document.createElement('div'); el.className = 'v3-tag'; el.innerHTML = `${esc(p.label || 'No name found')}<small>${fmt(p.top_m)} m</small>`; view.appendChild(el);
       R.tag = { el, ...b.top };
       const E = b.ext, cam = R.cam, ctl = R.ctl;
       ctl.minDistance = E * 0.08; ctl.maxDistance = E * 3; cam.near = E / 500; cam.far = E * 10; cam.updateProjectionMatrix();
@@ -495,5 +502,5 @@ const Viewer = (() => {
   return { open };
 })();
 
-window.TepuiAtlas = { Atlas, Viewer, gmaps, RANKS };
+window.TepuiAtlas = { Atlas, Viewer, gmaps, RANKS, laserTxt };
 })();

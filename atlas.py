@@ -95,6 +95,7 @@ def window30(R0, R1, C0, C1):
 
 def tiles(lab, df, cap=640):
     """One height tile per separate plateau from the 30 m DEM, at most cap x cap cells (coarser for big plateaus)."""
+    import correct                                     # laser corrections (correct.py); none until it has been run
     N30 = 3600
     index = {}
     objs = ndi.find_objects(lab)
@@ -112,7 +113,7 @@ def tiles(lab, df, cap=640):
         C0, C1 = max(cc - half, 0), min(cc + half, 10 * N30)
         step = max(1, int(np.ceil(max(R1 - R0, C1 - C0) / cap)))
         R1 = R0 + (R1 - R0) // step * step; C1 = C0 + (C1 - C0) // step * step
-        h = window30(R0, R1, C0, C1)
+        h = window30(R0, R1, C0, C1) + correct.correction_window(R0, R1, C0, C1)   # laser-corrected where checked
         h = np.maximum(h.reshape(h.shape[0] // step, step, h.shape[1] // step, step).mean((1, 3)), 0)
         # outline: the 180 m mask, smoothed onto this grid
         s0, s1, t0, t1 = R0 // 6, -(-R1 // 6), C0 // 6, -(-C1 // 6)

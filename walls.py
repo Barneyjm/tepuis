@@ -38,13 +38,21 @@ def tile(lat, lon):
     return dem, flm
 
 
+CORRECT = False                                   # set by correct.apply: add the laser correction to the DEM
+
+
 def sample(lat, lon):
     """DEM height and FLM code at arrays of points (nearest 30 m cell)."""
     z = np.full(lat.shape, np.nan, np.float32); f = np.zeros(lat.shape, np.uint8)
     tl, tn = np.floor(lat).astype(int), np.floor(lon).astype(int)
     for a, b in set(zip(tl.ravel(), tn.ravel())):
-        dem, flm = tile(a, b)
-        if dem is None: continue
+        if CORRECT:
+            import atlas, correct
+            dem, flm = atlas.tile30(a, b), correct.flm30(a, b)
+            if dem is not None: dem = dem.astype(np.float32) + correct.correction_tile(a, b)
+        else:
+            dem, flm = tile(a, b)
+        if dem is None or flm is None: continue
         sel = (tl == a) & (tn == b)
         r = np.clip(((a + 1 - lat[sel]) * 3600).astype(int), 0, dem.shape[0] - 1)
         c = np.clip(((lon[sel] - b) * dem.shape[1]).astype(int), 0, dem.shape[1] - 1)
