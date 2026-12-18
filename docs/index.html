@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="atlas.css">
-<script src="atlas.js" defer></script>
-<script src="laserfigs.js" defer></script>
+<script src="atlas.js?v=6" defer></script>
+<script src="laserfigs.js?v=6" defer></script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#12262f);--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#4d5f68,#9fb3ba);--line:light-dark(#d9dccf,#24404b);--brown:light-dark(#a8551b,#e08a4c);--mag:light-dark(#d6127e,#ff5ca8);--blue:light-dark(#2673d9,#6ea8ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -254,7 +254,8 @@ const fmt=n=>Math.round(n).toLocaleString('en-US');
 
 
 function parse(t){const [h,...rs]=t.trim().split('\n');const k=h.split(',');return rs.map(r=>{const v=r.split(',');const o={};k.forEach((kk,i)=>{const x=v[i];o[kk]=x!==''&&!isNaN(x)?+x:x});return o})}
-Promise.all([fetch('plateaus.csv').then(r=>r.text()),fetch('controls.json').then(r=>r.json()),fetch('compare.json').then(r=>r.json())]).then(([csv,ctl,cmp])=>{
+const ready=new Promise(r=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',r):r());
+Promise.all([fetch('plateaus.csv').then(r=>r.text()),fetch('controls.json').then(r=>r.json()),fetch('compare.json').then(r=>r.json()),ready]).then(([csv,ctl,cmp])=>{
   const pc=v=>v==null?'–':Math.round(v*100)+'%', mm=v=>v==null?'–':fmt(v)+' m';
   $('cmp').innerHTML='<thead><tr><th>Size</th><th>Group</th><th>Plateaus</th><th>On Roraima rock (mapped)</th><th>Walled rim (median)</th><th>Median wall</th><th>Tallest walls (90th pct)</th><th>Drop to foot</th></tr></thead><tbody>'+
     cmp.all.filter(r=>r.n>0).map(r=>`<tr><td>${esc(r.size)}</td><td>${r.named?'name found':'no name found'}</td><td>${r.n}</td><td>${r.on_roraima==null?'–':pc(r.on_roraima)+' of '+r.n_mapped}</td><td>${pc(r.wall_share)}</td><td>${mm(r.wall_med_m)}</td><td>${mm(r.wall_p90_m)}</td><td>${mm(r.drop_m)}</td></tr>`).join('')+'</tbody>';

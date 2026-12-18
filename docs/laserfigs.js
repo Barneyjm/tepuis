@@ -1,4 +1,4 @@
-// Laser figures for the heights section: a map of laser readings over Roraima and Kukenán, a laser
+// Laser figures for the heights section (bump ?v= here and in index.html when laser.json changes shape): a map of laser readings over Roraima and Kukenán, a laser
 // track across a chosen tepui, and highest points before/after the correction. Data: laser.json (laserfigs.py).
 (() => {
 const NS = 'http://www.w3.org/2000/svg';
@@ -111,11 +111,11 @@ function dumbbell(root, D) {
 function init() {
   const host = document.getElementById('laser-figs');
   if (!host) return;
-  fetch('laser.json').then(r => r.json()).then(D => {
+  fetch('laser.json?v=6').then(r => r.json()).then(D => {
     const setTrack = map(host.querySelector('[data-f=map]'), D);
     profile(host.querySelector('[data-f=profile]'), D, setTrack);
     dumbbell(host.querySelector('[data-f=bars]'), D);
-  }).catch(e => { host.querySelectorAll('.lz-plot').forEach(p => p.textContent = 'Figure could not load.'); console.error(e) });
+  }).catch(e => { host.querySelectorAll('[data-f]').forEach(p => p.textContent = 'Figure could not load (' + e.message + '). Try reloading.'); console.error(e) });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
