@@ -108,10 +108,63 @@ function dumbbell(root, D) {
   });
 }
 
+
+// Why tops go missing: the radar records height modulo one step and the processor counts wraps,
+// assuming no jump between neighbouring pixels is over half a step. A cliff breaks that.
+function wrapDemo(root) {
+  const N = 120, W = 640, H = 470, L = 56, R = 12, PW = W - L - R;
+  const ctl = document.createElement('div'); ctl.className = 'wr-ctl';
+  const mk = (id, label, min, max, step, val) => {
+    const r = document.createElement('label'); r.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><b></b>`;
+    ctl.appendChild(r); return r;
+  };
+  const rH = mk('h', 'Cliff height', 0, 600, 10, 440), rS = mk('s', 'Radar step', 30, 60, 1, 48), rW = mk('w', 'Wall width', 1, 20, 1, 1);
+  const out = document.createElement('div'); out.className = 'wr-out';
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'A tepui wall, the radar\'s wrapped height, and the height rebuilt by counting wraps, which loses whole steps at the cliff' });
+  root.append(ctl, out, svg);
+  const X = i => L + i * PW / (N - 1);
+  function draw() {
+    const Hc = +rH.querySelector('input').value, S = +rS.querySelector('input').value, Wd = +rW.querySelector('input').value;
+    rH.querySelector('b').textContent = Hc + ' m'; rS.querySelector('b').textContent = S + ' m'; rW.querySelector('b').textContent = Wd * 30 + ' m';
+    const z = [];
+    for (let i = 0; i < N; i++) { const t = Math.min(1, Math.max(0, (i - 50) / Wd)); z.push(8 * Math.sin(i / 7) + 4 * Math.sin(i / 2.3) + Hc * t + (t >= 1 ? 6 * Math.sin(i / 3) : 0)) }
+    const wr = z.map(v => ((v % S) + S) % S);
+    const u = [z[0]];
+    for (let i = 1; i < N; i++) { let d = wr[i] - wr[i - 1]; d -= S * Math.round(d / S); u.push(u[i - 1] + d) }
+    const tt = z[N - 5], rr = u[N - 5], miss = tt - rr, k = Math.round(miss / S);
+    out.innerHTML = `<span>True summit <b>${fmt(tt)} m</b></span><span>Rebuilt <b>${fmt(rr)} m</b></span><span>Missing <b class="${k ? 'wr-bad' : ''}">${fmt(miss)} m${k ? ` (${k} steps)` : ''}</b></span>`;
+    svg.textContent = '';
+    const top = Math.max(650, Hc + 40);
+    const panel = (y0, h, lo, hi, title, sub) => {
+      el('rect', { x: L, y: y0, width: PW, height: h, class: 'wr-box' }, svg);
+      const a = el('text', { x: L, y: y0 - 8, class: 'lz-lbl' }, svg); a.textContent = title;
+      const b = el('text', { x: W - R, y: y0 - 8, class: 'lz-ax', 'text-anchor': 'end' }, svg); b.textContent = sub;
+      return v => y0 + h - (v - lo) / (hi - lo) * h;
+    };
+    const line = (arr, Y, cls) => el('path', { d: arr.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(''), class: cls }, svg);
+    const Y1 = panel(28, 118, -20, top, '1. The ground', 'a tepui wall');
+    line(z, Y1, 'wr-true');
+    const Y2 = panel(184, 84, 0, S, '2. What the radar records', `height mod ${S} m: how many wraps is lost`);
+    const p2 = [];
+    for (let i = 0; i < N; i++) p2.push((i && Math.abs(wr[i] - wr[i - 1]) < S / 2 ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y2(wr[i]).toFixed(1));
+    el('path', { d: p2.join(''), class: 'wr-wrap' }, svg);
+    const Y3 = panel(306, 118, -20, top, '3. Rebuilt by counting wraps', 'assumes no jump over half a step');
+    line(z, Y3, 'wr-ghost'); line(u, Y3, 'wr-rebuilt');
+    if (k) {
+      const x = X(N - 12);
+      el('line', { x1: x, x2: x, y1: Y3(tt), y2: Y3(rr), class: 'lz-gap' }, svg);
+      const t = el('text', { x: x - 6, y: (Y3(tt) + Y3(rr)) / 2 + 4, class: 'lz-lbl', 'text-anchor': 'end' }, svg); t.textContent = `${fmt(miss)} m low`;
+    }
+    const key = el('text', { x: L, y: H - 12, class: 'lz-ax' }, svg); key.textContent = 'Dashed: true ground. Pink: rebuilt.';
+  }
+  ctl.addEventListener('input', draw); draw();
+}
+
 function init() {
+  const wd = document.getElementById('wrap-demo'); if (wd) wrapDemo(wd);
   const host = document.getElementById('laser-figs');
   if (!host) return;
-  fetch('laser.json?v=6').then(r => r.json()).then(D => {
+  fetch('laser.json?v=7').then(r => r.json()).then(D => {
     const setTrack = map(host.querySelector('[data-f=map]'), D);
     profile(host.querySelector('[data-f=profile]'), D, setTrack);
     dumbbell(host.querySelector('[data-f=bars]'), D);

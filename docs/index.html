@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="atlas.css">
-<script src="atlas.js?v=6" defer></script>
-<script src="laserfigs.js?v=6" defer></script>
+<script src="atlas.js?v=7" defer></script>
+<script src="laserfigs.js?v=7" defer></script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#12262f);--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#4d5f68,#9fb3ba);--line:light-dark(#d9dccf,#24404b);--brown:light-dark(#a8551b,#e08a4c);--mag:light-dark(#d6127e,#ff5ca8);--blue:light-dark(#2673d9,#6ea8ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -95,9 +95,10 @@ h2 .anchor{margin-left:.35em;color:var(--mute);text-decoration:none;opacity:0;fo
 .lz-grid{stroke:var(--line);stroke-width:1}.lz-ax{font:12px Overpass,sans-serif;fill:var(--mute)}.lz-row{fill:var(--ink)}.lz-lbl{font:600 12px Overpass,sans-serif;fill:var(--ink)}
 .lz-dem,.lz-k-dem{fill:none;stroke:var(--mute);stroke-width:2}.lz-cor,.lz-k-cor{fill:none;stroke:var(--mag);stroke-width:2}.lz-dots circle,.lz-k-dot{fill:var(--ink)}.lz-gap{stroke:var(--mag);stroke-width:1.5;stroke-dasharray:3 3}
 .lz-tip[hidden]{display:none}.lz-note{line-height:1.45}.lz-cross{stroke:var(--mute);stroke-width:1}.lz-tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);padding:5px 8px;font-size:12px;display:grid;gap:1px;min-width:130px;box-shadow:0 2px 8px #0002}
-@media (max-width:640px){.lz-plot .lz-ax,.lz-plot .lz-lbl{font-size:21px}.lz-map .lz-lbl{font-size:26px}.lz-name{font-size:30px}}
+@media (max-width:640px){.lz-plot .lz-ax,.lz-plot .lz-lbl,#wrap-demo .lz-ax,#wrap-demo .lz-lbl{font-size:21px}.wr-ctl label{grid-template-columns:92px 1fr 56px}.lz-map .lz-lbl{font-size:26px}.lz-name{font-size:30px}}
 .lz-bar{stroke:var(--line);stroke-width:4;stroke-linecap:round}.lz-before,.lz-k-before{fill:var(--mute)}.lz-after,.lz-k-after{fill:var(--mag)}.lz-survey,.lz-k-survey{fill:var(--ink)}
 .lz-switch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.lz-switch button{font:600 13px Overpass,sans-serif;padding:4px 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;cursor:pointer}.lz-switch button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.lz-key b{display:inline-block;width:14px;height:2px}.lz-key b.lz-k-dem{background:var(--mute)}.lz-key b.lz-k-cor{background:var(--mag)}.lz-key i.lz-k-dot{width:6px;height:6px;background:var(--ink)}
+.wr{margin:14px 0 0;max-width:760px}.wr-ctl{display:grid;gap:6px;margin-bottom:8px}.wr-ctl label{display:grid;grid-template-columns:110px 1fr 64px;align-items:center;gap:10px;font-size:14px;color:var(--mute)}.wr-ctl b{text-align:right;color:var(--ink)}.wr-out{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mute);margin-bottom:6px}.wr-out b{color:var(--ink);font-size:17px}.wr-out b.wr-bad{color:var(--mag)}.wr-box{fill:none;stroke:var(--line);stroke-width:1}.wr-true{fill:none;stroke:var(--ink);stroke-width:2}.wr-wrap{fill:none;stroke:var(--blue);stroke-width:2}.wr-ghost{fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:4 4}.wr-rebuilt{fill:none;stroke:var(--mag);stroke-width:2.5}
 </style>
 </head>
 <body>
@@ -216,6 +217,10 @@ h2 .anchor{margin-left:.35em;color:var(--mute);text-decoration:none;opacity:0;fo
 <figure class="lz-wide"><div class="lz-plot" data-f="bars"></div><figcaption>Highest point before and after the correction, where it rose by 100 m or more. Roraima's corrected 2,795 m is 11 m under its GNSS survey (Eric Gilbertson, June 2026).</figcaption></figure>
 </div>
 <p class="lz-note"><small>Corrections apply only where two laser passes agree, within 3 km of a reading; 54 plateaus were corrected and 86 have patches no laser checked (marked "not checked" in the map card and table). Sharp peaks still read low: Pico da Neblina's highest cell is 2,763 m against 2,995 m surveyed by Brazil's IBGE. Outlines and areas don't depend on height. Method: <a href="https://github.com/Barneyjm/tepuis/blob/main/correct.py">correct.py</a>.</small></p>
+<h3 id="why-low">Why the radar cuts tops off<a class="anchor" href="#why-low" aria-label="Link to this section">#</a></h3>
+<p>The radar doesn't measure height directly. It measures a phase, which repeats every 30 to 50 m of height, so it only knows height modulo that step, like a clock that shows minutes but not hours. The processing counts the wraps by following the ground from pixel to pixel, assuming neighbouring pixels never differ by more than half a step. A tepui wall rises hundreds of metres in one or two pixels, so the count comes out short: whole steps go missing and the summit lands too low, never too high. Where the radar couldn't follow the ground at all, it left a hole, and Copernicus filled it from older elevation models that share the same blind spot.</p>
+<figure class="wr"><div id="wrap-demo"></div><figcaption>A toy version of the radar's count. Widen the wall until each pixel-to-pixel rise is under half a step and the error disappears, which is why tepuis with a ramp or a gentle side came out right. On Roraima every path onto the summit crosses a cliff; they all miscount the same way, and the laser finds one clean offset of 436 m across the block.</figcaption></figure>
+
 </section>
 
 <section>
