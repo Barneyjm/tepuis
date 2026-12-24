@@ -62,6 +62,11 @@ uses the same correction for the 3D tiles. Run after walls.py, before summarize.
 `laserfigs.py` writes docs/laser.json and docs/img/laser-relief.png for the page's laser figures.
 `shadows.py` is a parked pilot that tried to measure wall heights from Sentinel-2 shadows.
 
+The SRTM version of this error is not new: J. de Ferranti reported Roraima's plateau as about 400 m
+too low in 2004, and Farr et al. (2007, "The Shuttle Radar Topography Mission", Reviews of
+Geophysics) explain it as a phase-unwrapping error. The laser work here measures what is still wrong
+in Copernicus.
+
 ## Published article
 
 `docs/` is served by GitHub Pages at https://barneyjm.github.io/tepuis/ (the inventory) and https://barneyjm.github.io/tepuis/roraima/ (3D model, built by `roraima3d.py`). `build_site.py` refreshes the inventory's data files in `docs/`; they are committed because Pages serves them.
