@@ -111,6 +111,8 @@ function dumbbell(root, D) {
 
 // Why tops go missing: the radar records height modulo one step and the processor counts wraps,
 // assuming no jump between neighbouring pixels is over half a step. A cliff breaks that.
+// Where the wall is too steep to count, the toy joins the top on by the smallest jump that fits the
+// phase. (Counting pixel by pixel up an even wall aliases: it can run downhill and lose more than the cliff.)
 function wrapDemo(root) {
   const N = 120, W = 640, H = 470, L = 56, R = 12, PW = W - L - R;
   const ctl = document.createElement('div'); ctl.className = 'wr-ctl';
@@ -118,7 +120,7 @@ function wrapDemo(root) {
     const r = document.createElement('label'); r.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><b></b>`;
     ctl.appendChild(r); return r;
   };
-  const rH = mk('h', 'Cliff height', 0, 600, 10, 440), rS = mk('s', 'Radar step', 30, 60, 1, 48), rW = mk('w', 'Wall width', 1, 20, 1, 1);
+  const rH = mk('h', 'Cliff height', 0, 600, 10, 440), rS = mk('s', 'Radar step', 30, 60, 1, 48), rW = mk('w', 'Wall width', 1, 45, 1, 1);
   const out = document.createElement('div'); out.className = 'wr-out';
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'A tepui wall, the radar\'s wrapped height, and the height rebuilt by counting wraps, which loses whole steps at the cliff' });
   root.append(ctl, out, svg);
@@ -126,13 +128,16 @@ function wrapDemo(root) {
   function draw() {
     const Hc = +rH.querySelector('input').value, S = +rS.querySelector('input').value, Wd = +rW.querySelector('input').value;
     rH.querySelector('b').textContent = Hc + ' m'; rS.querySelector('b').textContent = S + ' m'; rW.querySelector('b').textContent = Wd * 30 + ' m';
-    const z = [];
-    for (let i = 0; i < N; i++) { const t = Math.min(1, Math.max(0, (i - 50) / Wd)); z.push(8 * Math.sin(i / 7) + 4 * Math.sin(i / 2.3) + Hc * t + (t >= 1 ? 6 * Math.sin(i / 3) : 0)) }
+    // flat ground with a little relief that fades out at the wall, so the wall rises by exactly Hc
+    const A = 40, B = A + Wd, rise = Hc / Wd, broke = rise >= S / 2, k = broke ? Math.round(Hc / S) : 0, miss = k * S;
+    const z = [], u = [];
+    for (let i = 0; i < N; i++) {
+      const t = Math.min(1, Math.max(0, (i - A) / Wd)), fade = Math.min(1, Math.max(A - i, i - B, 0) / 8);
+      z.push(14 + fade * (8 * Math.sin(i / 7) + 4 * Math.sin(i / 2.3)) + Hc * t);
+      u.push(z[i] - miss * t);
+    }
     const wr = z.map(v => ((v % S) + S) % S);
-    const u = [z[0]];
-    for (let i = 1; i < N; i++) { let d = wr[i] - wr[i - 1]; d -= S * Math.round(d / S); u.push(u[i - 1] + d) }
-    const tt = z[N - 5], rr = u[N - 5], miss = tt - rr, k = Math.round(miss / S);
-    out.innerHTML = `<span>True summit <b>${fmt(tt)} m</b></span><span>Rebuilt <b>${fmt(rr)} m</b></span><span>Missing <b class="${k ? 'wr-bad' : ''}">${fmt(miss)} m${k ? ` (${k} steps)` : ''}</b></span>`;
+    out.innerHTML = `<span>Rise per pixel <b class="${broke ? 'wr-bad' : ''}">${rise.toFixed(1)} m</b> (limit ${(S / 2).toFixed(1)})</span><span>True cliff <b>${fmt(Hc)} m</b></span><span>Rebuilt <b>${fmt(Hc - miss)} m</b></span><span>Missing <b class="${k ? 'wr-bad' : ''}">${fmt(miss)} m${k ? ` (${k} step${k > 1 ? 's' : ''})` : ''}</b></span>`;
     svg.textContent = '';
     const top = Math.max(650, Hc + 40);
     const panel = (y0, h, lo, hi, title, sub) => {
@@ -142,18 +147,19 @@ function wrapDemo(root) {
       return v => y0 + h - (v - lo) / (hi - lo) * h;
     };
     const line = (arr, Y, cls) => el('path', { d: arr.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(''), class: cls }, svg);
-    const Y1 = panel(28, 118, -20, top, '1. The ground', 'a tepui wall');
+    const Y1 = panel(28, 118, -50, top, '1. The ground', 'a tepui wall');
     line(z, Y1, 'wr-true');
-    const Y2 = panel(184, 84, 0, S, '2. What the radar records', `height mod ${S} m: how many wraps is lost`);
+    const Y2 = panel(184, 84, 0, S, '2. What the radar records', `height mod ${S} m`);
     const p2 = [];
-    for (let i = 0; i < N; i++) p2.push((i && Math.abs(wr[i] - wr[i - 1]) < S / 2 ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y2(wr[i]).toFixed(1));
+    for (let i = 0; i < N; i++) p2.push((i && Math.floor(z[i] / S) === Math.floor(z[i - 1] / S) ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y2(wr[i]).toFixed(1));
     el('path', { d: p2.join(''), class: 'wr-wrap' }, svg);
-    const Y3 = panel(306, 118, -20, top, '3. Rebuilt by counting wraps', 'assumes no jump over half a step');
+    for (let i = A; i <= B; i++) el('circle', { cx: X(i), cy: Y2(wr[i]), r: 2.5, class: 'wr-dot' }, svg);
+    const Y3 = panel(306, 118, -50, top, '3. Rebuilt by counting wraps', broke ? 'smallest jump that fits' : 'every wrap counted');
     line(z, Y3, 'wr-ghost'); line(u, Y3, 'wr-rebuilt');
     if (k) {
-      const x = X(N - 12);
-      el('line', { x1: x, x2: x, y1: Y3(tt), y2: Y3(rr), class: 'lz-gap' }, svg);
-      const t = el('text', { x: x - 6, y: (Y3(tt) + Y3(rr)) / 2 + 4, class: 'lz-lbl', 'text-anchor': 'end' }, svg); t.textContent = `${fmt(miss)} m low`;
+      const m = N - 10, x = X(m), a = Y3(z[m]), b = Y3(u[m]);
+      el('line', { x1: x, x2: x, y1: a, y2: b, class: 'lz-gap' }, svg);
+      const t = el('text', { x: x - 6, y: b - a > 40 ? (a + b) / 2 + 6 : a - 8, class: 'lz-lbl', 'text-anchor': 'end' }, svg); t.textContent = `${fmt(miss)} m low`;
     }
     const key = el('text', { x: L, y: H - 12, class: 'lz-ax' }, svg); key.textContent = 'Dashed: true ground. Pink: rebuilt.';
   }
