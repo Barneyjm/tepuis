@@ -64,8 +64,9 @@ uses the same correction for the 3D tiles. Run after walls.py, before summarize.
 
 The SRTM version of this error is not new: J. de Ferranti reported Roraima's plateau as about 400 m
 too low in 2004, and Farr et al. (2007, "The Shuttle Radar Topography Mission", Reviews of
-Geophysics) explain it as a phase-unwrapping error. The laser work here measures what is still wrong
-in Copernicus.
+Geophysics) explain it as a phase-unwrapping error. The laser work here shows it is
+still there in Copernicus, FABDEM, NASADEM and ALOS (420 to 435 m low on Roraima's flat top; the four
+are not independent) and corrects Copernicus, the model this project uses.
 
 ## Published article
 
